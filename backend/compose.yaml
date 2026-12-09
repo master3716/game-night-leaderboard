@@ -1,0 +1,48 @@
+# Runs the API and its Postgres database together.
+#
+#   podman compose up -d --build --force-recreate
+#                                  start both with the latest code; podman-compose
+#                                  needs --force-recreate to replace running
+#                                  containers with the rebuilt image
+#   podman compose logs -f backend follow the API's logs
+#   podman compose down            stop both, keeping the data
+#   podman compose down -v         stop both and delete the data
+#
+# JWT_SECRET and POSTGRES_PASSWORD are read from the .env file next to this one (see .env.example).
+# The API is at http://localhost:8080, with docs at http://localhost:8080/docs.
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: gamenight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: gamenight
+    ports:
+      # Published on this machine only (not your network), so you can also run
+      # the API with `go run` or connect with psql.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - gamenight-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamenight -d gamenight"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: .
+    environment:
+      # Inside the compose network the database host is the service name.
+      DATABASE_URL: postgres://gamenight:${POSTGRES_PASSWORD}@postgres:5432/gamenight?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      JWT_TTL: ${JWT_TTL:-24h}
+      ADDR: ":8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  gamenight-pgdata:
