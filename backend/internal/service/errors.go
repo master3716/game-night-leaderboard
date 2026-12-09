@@ -15,6 +15,7 @@ var (
 	ErrInvalidReference   = errors.New("does not exist")
 	ErrInvalidInput       = errors.New("invalid input")
 	ErrInvalidCredentials = errors.New("invalid name or password")
+	ErrInvalidInviteCode  = errors.New("invalid invite code")
 )
 
 // translate turns a GORM error about resource into a service error. Errors it

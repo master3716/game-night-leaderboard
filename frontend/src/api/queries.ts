@@ -24,7 +24,7 @@ export function useLogin() {
 
 export function useRegister() {
   return useMutation({
-    mutationFn: (body: Schemas['Credentials']) => unwrap(api.POST('/auth/register', { body })),
+    mutationFn: (body: Schemas['RegisterRequest']) => unwrap(api.POST('/auth/register', { body })),
   })
 }
 

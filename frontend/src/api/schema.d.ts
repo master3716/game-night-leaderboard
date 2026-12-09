@@ -436,6 +436,23 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        RegisterRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/RegisterRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Invite code, if the server requires one */
+            invite_code?: string;
+            /**
+             * @description Player name
+             * @example alice
+             */
+            name: string;
+            /** @description Plain-text password; at most 72 bytes because of bcrypt */
+            password: string;
+        };
         UpdateGameRequest: {
             /**
              * Format: uri
@@ -525,7 +542,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Credentials"];
+                "application/json": components["schemas"]["RegisterRequest"];
             };
         };
         responses: {

@@ -41,6 +41,8 @@ services:
       DATABASE_URL: postgres://gamenight:${POSTGRES_PASSWORD}@postgres:5432/gamenight?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
       JWT_TTL: ${JWT_TTL:-24h}
+      # Leave INVITE_CODE empty in .env to let anyone register.
+      INVITE_CODE: ${INVITE_CODE:-}
       ADDR: ":8080"
     ports:
       - "8080:8080"

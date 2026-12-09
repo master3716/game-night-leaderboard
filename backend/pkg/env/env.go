@@ -23,6 +23,10 @@ type Config struct {
 
 	// Addr is the address the HTTP server listens on.
 	Addr string `env:"ADDR" envDefault:":8080"`
+
+	// InviteCode, if set, must be given to register an account, so only
+	// people you share it with can sign up. Empty means anyone can register.
+	InviteCode string `env:"INVITE_CODE"`
 }
 
 // Load reads the configuration from the environment. It returns an error

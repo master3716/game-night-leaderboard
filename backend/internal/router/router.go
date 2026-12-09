@@ -31,6 +31,7 @@ func Register(api huma.API, s Services, tokens TokenVerifier) {
 	}
 	api.UseMiddleware(authMiddleware(api, tokens))
 
+	registerHealthRoute(api)
 	registerAuthRoutes(api, s.Auth)
 	registerPlayerRoutes(api, s.Players)
 	registerGameRoutes(api, s.Games)
