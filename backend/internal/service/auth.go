@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"errors"
 
 	"gamenight/internal/models/domain"
@@ -20,16 +22,24 @@ type TokenIssuer interface {
 }
 
 type AuthService struct {
-	uow    uow.UnitOfWork
-	tokens TokenIssuer
+	uow        uow.UnitOfWork
+	tokens     TokenIssuer
+	inviteCode string
 }
 
-func NewAuthService(u uow.UnitOfWork, tokens TokenIssuer) *AuthService {
-	return &AuthService{uow: u, tokens: tokens}
+// NewAuthService returns an AuthService. If inviteCode is not empty, Register
+// only accepts requests that include it.
+func NewAuthService(u uow.UnitOfWork, tokens TokenIssuer, inviteCode string) *AuthService {
+	return &AuthService{uow: u, tokens: tokens, inviteCode: inviteCode}
 }
 
-// Register creates a player. It returns ErrAlreadyExists if the name is taken.
-func (s *AuthService) Register(ctx context.Context, req dto.Credentials) (dto.PlayerResponse, error) {
+// Register creates a player. It returns ErrInvalidInviteCode if an invite
+// code is required and req doesn't have the right one, and ErrAlreadyExists
+// if the name is taken.
+func (s *AuthService) Register(ctx context.Context, req dto.RegisterRequest) (dto.PlayerResponse, error) {
+	if s.inviteCode != "" && !sameSecret(req.InviteCode, s.inviteCode) {
+		return dto.PlayerResponse{}, ErrInvalidInviteCode
+	}
 	hash, err := hashPassword(req.Password)
 	if err != nil {
 		return dto.PlayerResponse{}, err
@@ -61,4 +71,13 @@ func (s *AuthService) Login(ctx context.Context, req dto.Credentials) (dto.Login
 		return dto.LoginResponse{}, err
 	}
 	return dto.LoginResponse{Token: token, Player: toPlayerResponse(player)}, nil
+}
+
+// sameSecret compares two secrets in constant time. Hashing first makes the
+// comparison take the same time whatever the lengths, so a guess reveals
+// nothing about the real code.
+func sameSecret(given, want string) bool {
+	a := sha256.Sum256([]byte(given))
+	b := sha256.Sum256([]byte(want))
+	return subtle.ConstantTimeCompare(a[:], b[:]) == 1
 }

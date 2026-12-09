@@ -23,6 +23,8 @@ func httpError(ctx context.Context, err error) error {
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrInvalidCredentials):
 		return huma.Error401Unauthorized(err.Error())
+	case errors.Is(err, service.ErrInvalidInviteCode):
+		return huma.Error403Forbidden(err.Error())
 	default:
 		slog.ErrorContext(ctx, "request failed", "error", err)
 		return huma.Error500InternalServerError("internal server error")

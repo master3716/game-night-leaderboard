@@ -6,8 +6,15 @@ type Credentials struct {
 	Password string `json:"password" minLength:"8" maxLength:"72" doc:"Plain-text password; at most 72 bytes because of bcrypt"`
 }
 
+// RegisterRequest is the body of register: credentials plus the invite code,
+// which is required only when the server is configured with one.
+type RegisterRequest struct {
+	Credentials
+	InviteCode string `json:"invite_code,omitempty" maxLength:"200" doc:"Invite code, if the server requires one"`
+}
+
 type RegisterInput struct {
-	Body Credentials
+	Body RegisterRequest
 }
 
 type RegisterOutput struct {

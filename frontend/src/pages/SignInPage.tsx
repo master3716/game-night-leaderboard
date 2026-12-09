@@ -15,6 +15,7 @@ export function SignInPage() {
   const [mode, setMode] = useState<Mode>('sign-in')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [inviteCode, setInviteCode] = useState('')
 
   const pending = login.isPending || register.isPending
   const error = register.error ?? login.error
@@ -23,7 +24,7 @@ export function SignInPage() {
     e.preventDefault()
     const credentials = { name: name.trim(), password }
     try {
-      if (mode === 'register') await register.mutateAsync(credentials)
+      if (mode === 'register') await register.mutateAsync({ ...credentials, invite_code: inviteCode.trim() || undefined })
       const { token, player } = await login.mutateAsync(credentials)
       signIn(token, player)
     } catch {
@@ -89,6 +90,18 @@ export function SignInPage() {
             onChange={(e) => setPassword(e.target.value)}
             hint={mode === 'register' ? 'At least 8 characters.' : undefined}
           />
+          {mode === 'register' && (
+            <TextField
+              label="Invite Code"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={200}
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              hint="Ask whoever runs your game night for the code."
+            />
+          )}
 
           <AnimatePresence initial={false}>
             {error && (

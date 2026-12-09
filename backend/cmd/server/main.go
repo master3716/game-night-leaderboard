@@ -7,6 +7,7 @@
 //	JWT_SECRET    secret for signing tokens, at least 32 bytes (required)
 //	JWT_TTL       how long a login token stays valid (default 24h)
 //	ADDR          address to listen on (default :8080)
+//	INVITE_CODE   code required to register; empty lets anyone register
 //
 // The OpenAPI docs are served at /docs.
 package main
@@ -63,7 +64,7 @@ func run() error {
 
 	unitOfWork := uow.New(db)
 	services := router.Services{
-		Auth:               service.NewAuthService(unitOfWork, tokens),
+		Auth:               service.NewAuthService(unitOfWork, tokens, cfg.InviteCode),
 		Players:            service.NewPlayerService(unitOfWork),
 		Games:              service.NewGameService(unitOfWork),
 		Leaderboards:       service.NewLeaderboardService(unitOfWork),
