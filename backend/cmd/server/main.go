@@ -1,6 +1,6 @@
 // Command server runs the game night leaderboard API.
 //
-// Configuration comes from environment variables:
+// Configuration comes from environment variables (see pkg/env):
 //
 //	DATABASE_URL  Postgres connection string (required), e.g.
 //	              postgres://user:pass@localhost:5432/gamenight?sslmode=disable
@@ -13,7 +13,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -22,11 +21,12 @@ import (
 	"syscall"
 	"time"
 
-	"gamenight/internal/auth"
 	"gamenight/internal/models/domain"
 	"gamenight/internal/router"
 	"gamenight/internal/service"
 	"gamenight/internal/uow"
+	"gamenight/pkg/auth"
+	"gamenight/pkg/env"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -42,26 +42,18 @@ func main() {
 }
 
 func run() error {
-	databaseURL := os.Getenv("DATABASE_URL")
-	if databaseURL == "" {
-		return errors.New("DATABASE_URL is not set")
-	}
-	jwtTTL, err := durationEnv("JWT_TTL", 24*time.Hour)
+	cfg, err := env.Load()
 	if err != nil {
 		return err
 	}
-	tokens, err := auth.NewTokenManager([]byte(os.Getenv("JWT_SECRET")), jwtTTL)
+	tokens, err := auth.NewTokenManager([]byte(cfg.JWTSecret), cfg.JWTTTL)
 	if err != nil {
 		return fmt.Errorf("JWT_SECRET: %w", err)
-	}
-	addr := os.Getenv("ADDR")
-	if addr == "" {
-		addr = ":8080"
 	}
 
 	// TranslateError makes GORM return gorm.ErrDuplicatedKey and
 	// gorm.ErrForeignKeyViolated, which the services rely on.
-	db, err := gorm.Open(postgres.Open(databaseURL), &gorm.Config{TranslateError: true})
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{TranslateError: true})
 	if err != nil {
 		return fmt.Errorf("connect to database: %w", err)
 	}
@@ -83,7 +75,7 @@ func run() error {
 	router.Register(api, services, tokens)
 
 	server := &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Addr,
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -93,7 +85,7 @@ func run() error {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		slog.Info("listening", "addr", addr)
+		slog.Info("listening", "addr", cfg.Addr)
 		serverErr <- server.ListenAndServe()
 	}()
 
@@ -107,16 +99,4 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdownCtx)
-}
-
-func durationEnv(name string, fallback time.Duration) (time.Duration, error) {
-	value := os.Getenv(name)
-	if value == "" {
-		return fallback, nil
-	}
-	d, err := time.ParseDuration(value)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", name, err)
-	}
-	return d, nil
 }

@@ -1,6 +1,9 @@
 # Runs the API and its Postgres database together.
 #
-#   podman compose up -d --build   start both (rebuilds the API image)
+#   podman compose up -d --build --force-recreate
+#                                  start both with the latest code; podman-compose
+#                                  needs --force-recreate to replace running
+#                                  containers with the rebuilt image
 #   podman compose logs -f backend follow the API's logs
 #   podman compose down            stop both, keeping the data
 #   podman compose down -v         stop both and delete the data
