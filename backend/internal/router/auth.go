@@ -2,6 +2,7 @@ package router
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"gamenight/internal/models/dto"
@@ -16,7 +17,7 @@ func registerAuthRoutes(api huma.API, s *service.AuthService) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "register",
 		Method:        http.MethodPost,
-		Path:          authPath + "/register",
+		Path:          fmt.Sprintf("%s/register", authPath),
 		Summary:       "Register a new player",
 		Tags:          []string{"Auth"},
 		DefaultStatus: http.StatusCreated,
@@ -31,7 +32,7 @@ func registerAuthRoutes(api huma.API, s *service.AuthService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "login",
 		Method:      http.MethodPost,
-		Path:        authPath + "/login",
+		Path:        fmt.Sprintf("%s/login", authPath),
 		Summary:     "Log in and get an access token",
 		Tags:        []string{"Auth"},
 	}, func(ctx context.Context, in *dto.LoginInput) (*dto.LoginOutput, error) {

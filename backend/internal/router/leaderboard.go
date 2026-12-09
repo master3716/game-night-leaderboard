@@ -2,6 +2,7 @@ package router
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"gamenight/internal/models/dto"
@@ -48,7 +49,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-leaderboard",
 		Method:      http.MethodGet,
-		Path:        leaderboardsPath + "/{id}",
+		Path:        fmt.Sprintf("%s/{id}", leaderboardsPath),
 		Summary:     "Get a leaderboard",
 		Tags:        tags,
 	}, func(ctx context.Context, in *dto.GetLeaderboardInput) (*dto.LeaderboardOutput, error) {
@@ -62,7 +63,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "update-leaderboard",
 		Method:      http.MethodPatch,
-		Path:        leaderboardsPath + "/{id}",
+		Path:        fmt.Sprintf("%s/{id}", leaderboardsPath),
 		Summary:     "Rename a leaderboard",
 		Tags:        tags,
 		Security:    requireAuth,
@@ -77,7 +78,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "delete-leaderboard",
 		Method:        http.MethodDelete,
-		Path:          leaderboardsPath + "/{id}",
+		Path:          fmt.Sprintf("%s/{id}", leaderboardsPath),
 		Summary:       "Delete a leaderboard and its entries",
 		Tags:          tags,
 		Security:      requireAuth,

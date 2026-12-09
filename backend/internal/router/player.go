@@ -2,6 +2,7 @@ package router
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"gamenight/internal/models/dto"
@@ -33,7 +34,7 @@ func registerPlayerRoutes(api huma.API, s *service.PlayerService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-player",
 		Method:      http.MethodGet,
-		Path:        playersPath + "/{id}",
+		Path:        fmt.Sprintf("%s/{id}", playersPath),
 		Summary:     "Get a player",
 		Tags:        tags,
 	}, func(ctx context.Context, in *dto.GetPlayerInput) (*dto.PlayerOutput, error) {
@@ -47,7 +48,7 @@ func registerPlayerRoutes(api huma.API, s *service.PlayerService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "update-player",
 		Method:      http.MethodPatch,
-		Path:        playersPath + "/{id}",
+		Path:        fmt.Sprintf("%s/{id}", playersPath),
 		Summary:     "Update your own player",
 		Tags:        tags,
 		Security:    requireAuth,
@@ -65,7 +66,7 @@ func registerPlayerRoutes(api huma.API, s *service.PlayerService) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "delete-player",
 		Method:        http.MethodDelete,
-		Path:          playersPath + "/{id}",
+		Path:          fmt.Sprintf("%s/{id}", playersPath),
 		Summary:       "Delete your own player",
 		Tags:          tags,
 		Security:      requireAuth,

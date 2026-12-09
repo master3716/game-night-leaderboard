@@ -2,6 +2,7 @@ package router
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"gamenight/internal/models/dto"
@@ -11,8 +12,8 @@ import (
 )
 
 // leaderboardPlayersPath is where a leaderboard's entries live; each entry is
-// at leaderboardPlayersPath + "/{player_id}".
-const leaderboardPlayersPath = leaderboardsPath + "/{leaderboard_id}/players"
+// at leaderboardPlayersPath followed by "/{player_id}".
+var leaderboardPlayersPath = fmt.Sprintf("%s/{leaderboard_id}/players", leaderboardsPath)
 
 func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerService) {
 	tags := []string{"Leaderboard entries"}
@@ -50,7 +51,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 	huma.Register(api, huma.Operation{
 		OperationID: "get-leaderboard-player",
 		Method:      http.MethodGet,
-		Path:        leaderboardPlayersPath + "/{player_id}",
+		Path:        fmt.Sprintf("%s/{player_id}", leaderboardPlayersPath),
 		Summary:     "Get a player's entry on a leaderboard",
 		Tags:        tags,
 	}, func(ctx context.Context, in *dto.GetLeaderboardPlayerInput) (*dto.LeaderboardPlayerOutput, error) {
@@ -64,7 +65,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 	huma.Register(api, huma.Operation{
 		OperationID: "set-leaderboard-player-score",
 		Method:      http.MethodPut,
-		Path:        leaderboardPlayersPath + "/{player_id}",
+		Path:        fmt.Sprintf("%s/{player_id}", leaderboardPlayersPath),
 		Summary:     "Set a player's score on a leaderboard",
 		Tags:        tags,
 		Security:    requireAuth,
@@ -79,7 +80,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 	huma.Register(api, huma.Operation{
 		OperationID:   "remove-leaderboard-player",
 		Method:        http.MethodDelete,
-		Path:          leaderboardPlayersPath + "/{player_id}",
+		Path:          fmt.Sprintf("%s/{player_id}", leaderboardPlayersPath),
 		Summary:       "Remove a player from a leaderboard",
 		Tags:          tags,
 		Security:      requireAuth,
