@@ -1,0 +1,63 @@
+# Game Night: the whole app (web frontend, API and database) in one stack.
+#
+#   podman compose up -d --build --force-recreate
+#                                     start everything with the latest code;
+#                                     podman-compose needs --force-recreate to
+#                                     replace running containers with rebuilt images
+#   podman compose logs -f backend    follow one service's logs
+#   podman compose down               stop everything, keeping the data
+#   podman compose down -v            stop everything and delete the data
+#
+# Secrets (POSTGRES_PASSWORD, JWT_SECRET) are read from .env next to this file;
+# see .env.example.
+#
+#   http://localhost:3000        the app
+#   http://localhost:8080/docs   API docs (the app reaches the API at /api)
+name: gamenight
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: gamenight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: gamenight
+    ports:
+      # Published on this machine only (not your network), so you can also run
+      # the API with `go run` or connect with psql or DataGrip.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamenight -d gamenight"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: ./backend
+    environment:
+      # Inside the compose network each service is reachable by its name.
+      DATABASE_URL: postgres://gamenight:${POSTGRES_PASSWORD}@postgres:5432/gamenight?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      JWT_TTL: ${JWT_TTL:-24h}
+      ADDR: ":8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      # Reachable from other devices on your network, so phones can join
+      # at http://<this computer's IP>:3000.
+      - "3000:8080"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
