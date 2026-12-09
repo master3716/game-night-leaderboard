@@ -1,0 +1,994 @@
+/* ==========================================================================
+   Design tokens: Apple-style system colours, materials and type, light + dark.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, 'Segoe UI', Roboto,
+    'Helvetica Neue', sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+  /* Labels */
+  --label: #1d1d1f;
+  --label-2: rgb(60 60 67 / 0.62);
+  --label-3: rgb(60 60 67 / 0.36);
+  --separator: rgb(60 60 67 / 0.14);
+
+  /* Tints */
+  --blue: #007aff;
+  --indigo: #5856d6;
+  --pink: #ff2d55;
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --green: #34c759;
+  --gold: #ffcc00;
+  --silver: #a2aab3;
+  --bronze: #d0884d;
+  --accent: var(--blue);
+  --accent-soft: rgb(0 122 255 / 0.12);
+  --danger-soft: rgb(255 59 48 / 0.12);
+
+  /* Glass material */
+  --glass: rgb(255 255 255 / 0.58);
+  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-shadow: 0 1px 1px rgb(0 0 0 / 0.04), 0 8px 32px rgb(31 38 135 / 0.1);
+  --glass-blur: blur(28px) saturate(180%);
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-strong: rgb(120 120 128 / 0.2);
+
+  --canvas: #f2f2f7;
+  --blob-1: #a5b4fc;
+  --blob-2: #f9a8d4;
+  --blob-3: #fdba74;
+
+  --radius-l: 26px;
+  --radius-m: 16px;
+  --radius-s: 11px;
+
+  /* Springs, as CSS easing curves (approximations of SwiftUI's .smooth/.bouncy). */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 15.5%, 0.938 22.4%, 1.017 27.6%, 1.04 32.2%,
+      1.034 37.8%, 1.004 52.4%, 0.998 65.3%, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: var(--font);
+  font-size: 100%; /* follows the browser's text size setting */
+  line-height: 1.35;
+  color: var(--label);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #f5f5f7;
+    --label-2: rgb(235 235 245 / 0.62);
+    --label-3: rgb(235 235 245 / 0.32);
+    --separator: rgb(84 84 88 / 0.5);
+
+    --blue: #0a84ff;
+    --indigo: #5e5ce6;
+    --pink: #ff375f;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --green: #30d158;
+    --gold: #ffd60a;
+    --accent-soft: rgb(10 132 255 / 0.18);
+    --danger-soft: rgb(255 69 58 / 0.18);
+
+    --glass: rgb(36 36 42 / 0.55);
+    --glass-strong: rgb(44 44 50 / 0.8);
+    --glass-edge: rgb(255 255 255 / 0.12);
+    --glass-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 32px rgb(0 0 0 / 0.35);
+    --fill: rgb(118 118 128 / 0.24);
+    --fill-strong: rgb(118 118 128 / 0.36);
+
+    --canvas: #000;
+    --blob-1: #3730a3;
+    --blob-2: #831843;
+    --blob-3: #7c2d12;
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Colour field behind the glass. It drifts slowly unless reduced motion is on. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.backdrop span {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.backdrop span:nth-child(1) {
+  background: var(--blob-1);
+  top: -25vmax;
+  left: -15vmax;
+}
+
+.backdrop span:nth-child(2) {
+  background: var(--blob-2);
+  top: 10vmax;
+  right: -25vmax;
+  animation-delay: -9s;
+}
+
+.backdrop span:nth-child(3) {
+  background: var(--blob-3);
+  bottom: -30vmax;
+  left: 10vmax;
+  animation-delay: -17s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop span {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Typography (Apple text styles, in rem so they scale with user settings)
+   ========================================================================== */
+
+.large-title {
+  font-size: 2.125rem; /* 34pt */
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.title-2 {
+  font-size: 1.375rem; /* 22pt */
+  font-weight: 700;
+  letter-spacing: -0.016em;
+  margin: 0;
+}
+
+.headline {
+  font-size: 1.0625rem; /* 17pt semibold */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.body {
+  font-size: 1.0625rem;
+}
+
+.subhead {
+  font-size: 0.9375rem; /* 15pt */
+  color: var(--label-2);
+}
+
+.footnote {
+  font-size: 0.8125rem; /* 13pt */
+  color: var(--label-2);
+}
+
+.section-header {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--label-2);
+  margin: 1.75rem 1rem 0.5rem;
+}
+
+.numeric {
+  font-family: var(--font-rounded);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Materials
+   ========================================================================== */
+
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-radius: var(--radius-l);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px rgb(255 255 255 / 0.06), var(--glass-shadow);
+}
+
+/* ==========================================================================
+   Layout
+   ========================================================================== */
+
+.screen {
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: 0 1rem calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  /* On wide screens, line the bar's buttons up with the centred content. */
+  padding: calc(0.375rem + env(safe-area-inset-top)) max(0.75rem, calc((100% - 44rem) / 2)) 0.375rem;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+
+.navbar[data-scrolled='true'] {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 0.5px 0 var(--separator);
+}
+
+.navbar__title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50vw;
+}
+
+.navbar__side {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.navbar__side--end {
+  justify-content: flex-end;
+}
+
+.page-header {
+  padding: 0.5rem 0.25rem 1rem;
+}
+
+.page-header .subhead {
+  margin: 0.25rem 0 0;
+}
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem; /* 44pt touch target */
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s, opacity 0.2s, transform 0.35s var(--spring);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn--filled {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.btn--tinted {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.btn--plain {
+  background: transparent;
+  color: var(--accent);
+  padding: 0 0.75rem;
+}
+
+.btn--danger {
+  background: var(--danger-soft);
+  color: var(--red);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  transition: background 0.2s, transform 0.35s var(--spring);
+}
+
+.icon-btn:hover {
+  background: var(--fill);
+}
+
+.icon-btn:active {
+  transform: scale(0.9);
+}
+
+.icon-btn--glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 1.0625rem;
+  max-width: 100%;
+}
+
+.back-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Grouped lists (Settings-style)
+   ========================================================================== */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.list > li + li {
+  box-shadow: inset 0 0.5px 0 var(--separator);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  background: none;
+  text-align: start;
+  font-size: 1.0625rem;
+  color: var(--label);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+a.row:hover,
+button.row:hover {
+  background: var(--fill);
+}
+
+a.row:active,
+button.row:active {
+  background: var(--fill-strong);
+}
+
+.row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__chevron {
+  color: var(--label-3);
+  flex: none;
+}
+
+.row--danger {
+  color: var(--red);
+}
+
+.row--accent {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Form fields
+   ========================================================================== */
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.field__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--label-2);
+  padding-inline: 0.25rem;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--fill);
+  font-size: 1.0625rem;
+  outline: none;
+  transition: box-shadow 0.2s, background 0.2s;
+}
+
+.field__input:focus {
+  background: var(--glass-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.field__hint {
+  font-size: 0.8125rem;
+  color: var(--label-2);
+  padding-inline: 0.25rem;
+}
+
+.search {
+  position: relative;
+}
+
+.search svg {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--label-2);
+  pointer-events: none;
+}
+
+.search .field__input {
+  min-height: 2.5rem;
+  padding-left: 2.4rem;
+  border-radius: var(--radius-s);
+}
+
+/* ==========================================================================
+   Segmented control
+   ========================================================================== */
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.segmented button {
+  position: relative;
+  min-height: 2.25rem;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--label-2);
+  z-index: 1;
+}
+
+.segmented button[aria-selected='true'] {
+  color: var(--label);
+}
+
+.segmented__thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--glass-strong);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  z-index: -1;
+}
+
+/* ==========================================================================
+   Sheets (modal bottom sheet on phones, centred card on larger screens)
+   ========================================================================== */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.32);
+}
+
+.sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.sheet {
+  pointer-events: auto;
+  width: min(100%, 30rem);
+  max-height: min(88dvh, 44rem);
+  overflow: auto;
+  padding: 0.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-radius: 30px 30px 0 0;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 -10px 50px rgb(0 0 0 / 0.18);
+}
+
+@media (min-width: 40rem) {
+  .sheet-wrap {
+    align-items: center;
+  }
+
+  .sheet {
+    border-radius: 30px;
+  }
+}
+
+.sheet__grabber {
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 3px;
+  background: var(--label-3);
+}
+
+.sheet__header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.sheet__title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+  margin: 0;
+}
+
+.sheet__message {
+  text-align: center;
+  color: var(--label-2);
+  margin: -0.5rem 0 1.25rem;
+}
+
+/* ==========================================================================
+   Avatars, tiles, badges
+   ========================================================================== */
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.875rem;
+}
+
+.game-tile {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  min-height: 9.5rem;
+  align-content: space-between;
+  text-decoration: none;
+  color: var(--label);
+}
+
+.game-tile__icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.game-tile__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--fill);
+  color: var(--label-2);
+}
+
+/* ==========================================================================
+   Leaderboard
+   ========================================================================== */
+
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  align-items: end;
+  gap: 0.625rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.podium__spot {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem 0.5rem 0.875rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.podium__spot--1 {
+  padding-top: 1.5rem;
+}
+
+.podium__name {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium__score {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.podium__medal {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 3px 8px rgb(0 0 0 / 0.15);
+}
+
+.crown {
+  color: var(--gold);
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--gold) 55%, transparent));
+}
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+}
+
+.rank-row__rank {
+  width: 1.75rem;
+  flex: none;
+  text-align: center;
+  font-weight: 700;
+  color: var(--label-2);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--fill);
+  flex: none;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  transition: background 0.15s, transform 0.3s var(--spring);
+}
+
+.stepper button:hover {
+  background: var(--fill);
+}
+
+.stepper button:active {
+  transform: scale(0.85);
+}
+
+.score {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 3rem;
+  height: 2.375rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.score:hover {
+  background: var(--fill);
+}
+
+.remove-btn {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  flex: none;
+}
+
+/* ==========================================================================
+   Feedback: empty states, errors, toasts, loading
+   ========================================================================== */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.5rem;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.empty__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.empty__message {
+  margin: 0 0 0.75rem;
+  color: var(--label-2);
+  max-width: 22rem;
+}
+
+.error-banner {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+  color: var(--red);
+  font-size: 0.9375rem;
+}
+
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 60;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  pointer-events: none;
+  width: min(92vw, 26rem);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1.125rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 2.5px solid var(--fill-strong);
+  border-top-color: var(--label-2);
+  animation: spin 0.8s linear infinite;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.skeleton {
+  border-radius: var(--radius-l);
+  background: linear-gradient(90deg, var(--fill) 0%, var(--fill-strong) 50%, var(--fill) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Sign-in
+   ========================================================================== */
+
+.auth {
+  display: grid;
+  align-content: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem calc(2rem + env(safe-area-inset-bottom));
+}
+
+.auth__card {
+  width: min(100%, 25rem);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.auth__brand {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.app-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.125rem;
+  box-shadow: 0 12px 30px rgb(94 92 230 / 0.35);
+}
