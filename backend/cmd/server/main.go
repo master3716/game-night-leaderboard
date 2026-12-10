@@ -8,8 +8,10 @@
 //	JWT_TTL       how long a login token stays valid (default 24h)
 //	ADDR          address to listen on (default :8080)
 //	INVITE_CODE   code required to register; empty lets anyone register
+//	STATIC_DIR    folder with the built frontend; if set, the app is served
+//	              at / and the API moves under /api
 //
-// The OpenAPI docs are served at /docs.
+// The OpenAPI docs are served at /docs (/api/docs with STATIC_DIR).
 package main
 
 import (
@@ -28,6 +30,7 @@ import (
 	"gamenight/internal/uow"
 	"gamenight/pkg/auth"
 	"gamenight/pkg/env"
+	"gamenight/pkg/spa"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -72,12 +75,22 @@ func run() error {
 	}
 
 	mux := http.NewServeMux()
-	api := humago.New(mux, huma.DefaultConfig("Game Night Leaderboard API", "1.0.0"))
+	config := huma.DefaultConfig("Game Night Leaderboard API", "1.0.0")
+	var handler http.Handler = mux
+	if cfg.StaticDir != "" {
+		// The API lives under /api, so the docs page must load the spec from there.
+		config.Servers = []*huma.Server{{URL: "/api"}}
+		root := http.NewServeMux()
+		root.Handle("/api/", http.StripPrefix("/api", mux))
+		root.Handle("/", spa.Handler(cfg.StaticDir))
+		handler = root
+	}
+	api := humago.New(mux, config)
 	router.Register(api, services, tokens)
 
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

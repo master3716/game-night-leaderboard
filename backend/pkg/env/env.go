@@ -27,6 +27,11 @@ type Config struct {
 	// InviteCode, if set, must be given to register an account, so only
 	// people you share it with can sign up. Empty means anyone can register.
 	InviteCode string `env:"INVITE_CODE"`
+
+	// StaticDir, if set, is a folder holding the built frontend. The server
+	// then serves the app at / and the API under /api, so a single service
+	// runs everything. Empty serves only the API, at /.
+	StaticDir string `env:"STATIC_DIR"`
 }
 
 // Load reads the configuration from the environment. It returns an error
