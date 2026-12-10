@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { ErrorBanner, Sheet, TextField } from './ui.tsx'
+import { useId, useState, type FormEvent } from 'react'
+import { Dialog, ErrorBanner, TextField } from './ui.tsx'
 
-/** A sheet with one text field, used to create or rename things. */
-export function NameSheet({
+/** A dialog with one text field, used to create or rename things. */
+export function NameDialog({
   open,
   onClose,
   title,
@@ -27,9 +27,10 @@ export function NameSheet({
   error?: string
   onSubmit: (value: string) => void
 }) {
+  const formId = useId()
   const [value, setValue] = useState(initialValue)
 
-  // Start from initialValue each time the sheet opens.
+  // Start from initialValue each time the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -45,22 +46,22 @@ export function NameSheet({
   }
 
   return (
-    <Sheet
+    <Dialog
       open={open}
       onClose={onClose}
       title={title}
-      leading={
-        <button type="button" className="btn btn--plain" onClick={onClose}>
-          Cancel
-        </button>
-      }
-      trailing={
-        <button type="submit" form="name-sheet-form" className="btn btn--plain" disabled={!trimmed || unchanged || pending}>
-          {pending ? 'Saving…' : submitLabel}
-        </button>
+      footer={
+        <>
+          <button type="button" className="btn btn--secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="btn btn--primary" disabled={!trimmed || unchanged || pending}>
+            {pending ? 'Saving…' : submitLabel}
+          </button>
+        </>
       }
     >
-      <form id="name-sheet-form" className="stack" onSubmit={submit}>
+      <form id={formId} className="stack" onSubmit={submit}>
         <TextField
           label={label}
           placeholder={placeholder}
@@ -71,6 +72,6 @@ export function NameSheet({
         />
         {error && <ErrorBanner message={error} />}
       </form>
-    </Sheet>
+    </Dialog>
   )
 }

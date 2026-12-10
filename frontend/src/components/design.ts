@@ -1,29 +1,19 @@
-// Design helpers shared by the components: animation springs and avatar colours.
+// Design helpers shared by the components: animation timings and avatar colours.
 
-/** Springs matching SwiftUI's .smooth and .bouncy presets. */
-export const springs = {
-  smooth: { type: 'spring', duration: 0.45, bounce: 0 },
-  snappy: { type: 'spring', duration: 0.35, bounce: 0.15 },
-  bouncy: { type: 'spring', duration: 0.5, bounce: 0.35 },
+/** Short, restrained transitions. */
+export const motionPresets = {
+  fade: { duration: 0.18, ease: [0.2, 0, 0, 1] },
+  pop: { duration: 0.2, ease: [0.2, 0, 0, 1] },
+  spring: { type: 'spring', duration: 0.35, bounce: 0 },
 } as const
 
-const avatarGradients = [
-  ['#ff9500', '#ff2d55'],
-  ['#5856d6', '#af52de'],
-  ['#007aff', '#5ac8fa'],
-  ['#34c759', '#30b0c7'],
-  ['#ff2d55', '#af52de'],
-  ['#ffcc00', '#ff9500'],
-  ['#5ac8fa', '#5856d6'],
-  ['#30b0c7', '#34c759'],
-]
+const avatarColors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6']
 
-/** A stable gradient for a name, so the same player always gets the same colour. */
-export function gradientFor(name: string) {
+/** A stable colour for a name, so the same player always gets the same colour. */
+export function colorFor(name: string) {
   let hash = 0
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-  const [from, to] = avatarGradients[hash % avatarGradients.length]
-  return `linear-gradient(135deg, ${from}, ${to})`
+  return avatarColors[hash % avatarColors.length]
 }
 
 export function initials(name: string) {

@@ -5,6 +5,7 @@ import { ApiError } from './api/client.ts'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthContext.tsx'
 import { ToastProvider } from './components/Toasts.tsx'
+import '@fontsource-variable/inter'
 import './index.css'
 
 const queryClient = new QueryClient({

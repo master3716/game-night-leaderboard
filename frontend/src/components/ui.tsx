@@ -1,100 +1,88 @@
-import { ChevronLeft, CircleAlert } from 'lucide-react'
+import { ChevronRight, CircleAlert, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
-import { gradientFor, initials, springs } from './design.ts'
+import { Fragment, useEffect, useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useAuth } from '../auth/AuthContext.tsx'
+import { colorFor, initials, motionPresets } from './design.ts'
 
-export function Backdrop() {
+// ---- App header -------------------------------------------------------------
+
+export type Crumb = { label: string; to?: string }
+
+/** The bar across the top of every signed-in page: logo, breadcrumbs, account. */
+export function TopBar({ crumbs = [] }: { crumbs?: Crumb[] }) {
+  const { player } = useAuth()
   return (
-    <div className="backdrop" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </div>
-  )
-}
-
-// ---- Navigation bar ---------------------------------------------------------
-
-function useScrolled(threshold = 8) {
-  const [scrolled, setScrolled] = useState(() => window.scrollY > threshold)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [threshold])
-  return scrolled
-}
-
-/**
- * A translucent bar that becomes glass once content scrolls under it. Like
- * iOS, the small centred title only appears after the large title scrolls away.
- */
-export function NavBar({
-  title,
-  back,
-  trailing,
-}: {
-  title?: string
-  back?: { label: string; to: string }
-  trailing?: ReactNode
-}) {
-  const scrolled = useScrolled()
-  const navigate = useNavigate()
-  const titleVisible = useScrolled(56)
-  return (
-    <header className="navbar" data-scrolled={scrolled}>
-      <div className="navbar__side">
-        {back && (
-          <button type="button" className="back-btn" onClick={() => navigate(back.to)}>
-            <ChevronLeft size={26} strokeWidth={2.4} aria-hidden="true" />
-            <span>{back.label}</span>
-          </button>
+    <header className="topbar">
+      <div className="topbar__inner">
+        <Link to="/" className="brand">
+          <img src="/favicon.svg" alt="" width={24} height={24} />
+          <span>Game Night</span>
+        </Link>
+        {crumbs.length > 0 && (
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <ol>
+              {crumbs.map((crumb, i) => (
+                <Fragment key={`${i}-${crumb.label}`}>
+                  <li aria-hidden="true" className="crumbs__sep">
+                    <ChevronRight size={14} />
+                  </li>
+                  <li>
+                    {crumb.to && i < crumbs.length - 1 ? (
+                      <Link to={crumb.to}>{crumb.label}</Link>
+                    ) : (
+                      <span aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{crumb.label}</span>
+                    )}
+                  </li>
+                </Fragment>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <div className="topbar__spacer" />
+        {player && (
+          <Link to="/profile" className="account" aria-label="Your profile">
+            <span className="account__name">{player.name}</span>
+            <Avatar name={player.name} size={30} />
+          </Link>
         )}
       </div>
-      <motion.div
-        className="navbar__title"
-        aria-hidden="true"
-        initial={false}
-        animate={{ opacity: titleVisible ? 1 : 0, y: titleVisible ? 0 : 6 }}
-        transition={springs.smooth}
-      >
-        {title}
-      </motion.div>
-      <div className="navbar__side navbar__side--end">{trailing}</div>
     </header>
   )
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="page-header">
-      <h1 className="large-title">{title}</h1>
-      {subtitle && <p className="subhead">{subtitle}</p>}
+      <div className="page-header__text">
+        <h1 className="page-title">{title}</h1>
+        {subtitle && <p className="muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="page-header__actions">{actions}</div>}
     </div>
   )
 }
 
-// ---- Sheets -----------------------------------------------------------------
+// ---- Dialogs ----------------------------------------------------------------
 
-/** A modal sheet that slides up from the bottom (or appears centred on wide screens). */
-export function Sheet({
+/** A centred modal dialog with an optional footer for its buttons. */
+export function Dialog({
   open,
   onClose,
   title,
-  leading,
-  trailing,
+  description,
+  footer,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
-  leading?: ReactNode
-  trailing?: ReactNode
-  children: ReactNode
+  description?: ReactNode
+  footer?: ReactNode
+  children?: ReactNode
 }) {
   const titleId = useId()
-  const sheetRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -102,9 +90,9 @@ export function Sheet({
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    // Focus the first field, or the sheet itself, so keyboard users land inside.
+    // Focus the first field, or the dialog itself, so keyboard users land inside.
     requestAnimationFrame(() => {
-      const target = sheetRef.current?.querySelector<HTMLElement>('input, [data-autofocus]') ?? sheetRef.current
+      const target = dialogRef.current?.querySelector<HTMLElement>('input, [data-autofocus]') ?? dialogRef.current
       target?.focus()
     })
     return () => {
@@ -119,36 +107,38 @@ export function Sheet({
       {open && (
         <>
           <motion.div
-            key="backdrop"
-            className="sheet-backdrop"
+            key="overlay"
+            className="overlay"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={motionPresets.fade}
           />
-          <div className="sheet-wrap" key="sheet">
+          <div className="dialog-wrap" key="dialog">
             <motion.div
-              ref={sheetRef}
-              className="sheet"
+              ref={dialogRef}
+              className="dialog"
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
               tabIndex={-1}
-              initial={{ y: '100%', opacity: 0.6 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0.6 }}
-              transition={springs.smooth}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={motionPresets.pop}
             >
-              <div className="sheet__grabber" aria-hidden="true" />
-              <div className="sheet__header">
-                <div>{leading}</div>
-                <h2 className="sheet__title" id={titleId}>
+              <div className="dialog__header">
+                <h2 className="dialog__title" id={titleId}>
                   {title}
                 </h2>
-                <div style={{ justifySelf: 'end' }}>{trailing}</div>
+                <button type="button" className="icon-btn icon-btn--sm" onClick={onClose} aria-label="Close">
+                  <X size={18} />
+                </button>
               </div>
-              {children}
+              {description && <p className="dialog__description">{description}</p>}
+              {children && <div className="dialog__body">{children}</div>}
+              {footer && <div className="dialog__footer">{footer}</div>}
             </motion.div>
           </div>
         </>
@@ -157,8 +147,8 @@ export function Sheet({
   )
 }
 
-/** An action sheet asking the user to confirm a destructive action. */
-export function ConfirmSheet({
+/** Asks the user to confirm a destructive action. */
+export function ConfirmDialog({
   open,
   onClose,
   title,
@@ -178,29 +168,35 @@ export function ConfirmSheet({
   error?: string
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
-      <p className="sheet__message">{message}</p>
-      <div className="stack">
-        {error && <ErrorBanner message={error} />}
-        <button type="button" className="btn btn--danger btn--block" onClick={onConfirm} disabled={pending} data-autofocus>
-          {pending ? 'Deleting…' : confirmLabel}
-        </button>
-        <button type="button" className="btn btn--plain btn--block" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </Sheet>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={message}
+      footer={
+        <>
+          <button type="button" className="btn btn--secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn--danger" onClick={onConfirm} disabled={pending} data-autofocus>
+            {pending ? 'Deleting…' : confirmLabel}
+          </button>
+        </>
+      }
+    >
+      {error && <ErrorBanner message={error} />}
+    </Dialog>
   )
 }
 
 // ---- Avatars ----------------------------------------------------------------
 
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
     <span
       className="avatar"
       aria-hidden="true"
-      style={{ width: size, height: size, fontSize: size * 0.38, background: gradientFor(name) }}
+      style={{ width: size, height: size, fontSize: size * 0.4, background: colorFor(name) }}
     >
       {initials(name)}
     </span>
@@ -212,25 +208,34 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
 export function TextField({
   label,
   hint,
+  error,
   ...input
-}: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; hint?: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
+  const note = error ?? hint
   return (
     <div className="field">
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
-      <input id={id} className="field__input" aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
-      {hint && (
-        <span className="field__hint" id={`${id}-hint`}>
-          {hint}
+      <input
+        id={id}
+        className="input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={note ? `${id}-note` : undefined}
+        {...input}
+      />
+      {note && (
+        <span className={error ? 'field__note field__note--error' : 'field__note'} id={`${id}-note`}>
+          {note}
         </span>
       )}
     </div>
   )
 }
 
-export function Segmented<T extends string>({
+/** Underlined tabs for switching between a few views. */
+export function Tabs<T extends string>({
   options,
   value,
   onChange,
@@ -241,9 +246,8 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
   label: string
 }) {
-  const groupId = useId()
   return (
-    <div className="segmented" role="tablist" aria-label={label}>
+    <div className="tabs" role="tablist" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -252,9 +256,6 @@ export function Segmented<T extends string>({
           aria-selected={option.value === value}
           onClick={() => onChange(option.value)}
         >
-          {option.value === value && (
-            <motion.span layoutId={`thumb-${groupId}`} className="segmented__thumb" transition={springs.snappy} />
-          )}
           {option.label}
         </button>
       ))}
@@ -266,8 +267,8 @@ export function Segmented<T extends string>({
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="error-banner" role="alert">
-      <CircleAlert size={18} style={{ flex: 'none', marginTop: 1 }} aria-hidden="true" />
+    <div className="alert" role="alert">
+      <CircleAlert size={16} style={{ flex: 'none', marginTop: 2 }} aria-hidden="true" />
       <span>{message}</span>
     </div>
   )
@@ -285,19 +286,14 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <motion.div
-      className="empty glass"
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={springs.smooth}
-    >
+    <div className="empty">
       <div className="empty__icon" aria-hidden="true">
         {icon}
       </div>
       <h2 className="empty__title">{title}</h2>
       <p className="empty__message">{message}</p>
       {action}
-    </motion.div>
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
-import { Crown, Ellipsis, Minus, Pencil, Plus, Search, Trash2, UserPlus, Users } from 'lucide-react'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Crown, Minus, Pencil, Plus, Search, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { errorMessage, type LeaderboardEntry } from '../api/client.ts'
 import {
@@ -14,15 +14,15 @@ import {
   useSetScore,
   useUpdateLeaderboard,
 } from '../api/queries.ts'
-import { NameSheet } from '../components/NameSheet.tsx'
+import { NameDialog } from '../components/NameDialog.tsx'
 import { useToast } from '../components/Toasts.tsx'
-import { springs } from '../components/design.ts'
-import { Avatar, ConfirmSheet, EmptyState, ErrorBanner, Loading, NavBar, PageHeader, Sheet, TextField } from '../components/ui.tsx'
+import { motionPresets } from '../components/design.ts'
+import { Avatar, ConfirmDialog, Dialog, EmptyState, ErrorBanner, Loading, PageHeader, TextField, TopBar } from '../components/ui.tsx'
 
 type Ranked = LeaderboardEntry & { rank: number; name: string }
-type Dialog = 'menu' | 'rename' | 'delete' | 'add' | { scoreFor: Ranked } | { removeFor: Ranked } | null
+type DialogState = 'rename' | 'delete' | 'add' | { scoreFor: Ranked } | { removeFor: Ranked } | null
 
-const medalColors = ['var(--gold)', 'var(--silver)', 'var(--bronze)']
+const placeLabels = ['1st', '2nd', '3rd']
 
 /** Ranks entries by score; tied scores share a rank (1, 2, 2, 4). */
 function rank(entries: LeaderboardEntry[], names: Map<string, string>): Ranked[] {
@@ -55,22 +55,21 @@ export function LeaderboardPage() {
   const updateLeaderboard = useUpdateLeaderboard(leaderboardId)
   const deleteLeaderboard = useDeleteLeaderboard(leaderboardId, leaderboard.data?.game_id ?? '')
 
-  const [dialog, setDialog] = useState<Dialog>(null)
-  const [editing, setEditing] = useState(false)
+  const [dialog, setDialog] = useState<DialogState>(null)
   const close = () => setDialog(null)
 
   const names = useMemo(() => new Map((players.data ?? []).map((p) => [p.id, p.name])), [players.data])
   const ranked = useMemo(() => rank(entries.data ?? [], names), [entries.data, names])
 
   // The leader has points and is strictly ahead; nobody leads a tie or an
-  // all-zero board. Celebrate when that changes (not on first load).
+  // all-zero board. Announce when that changes (not on first load).
   const top = ranked[0]
   const leader = top && top.score > 0 && top.score > (ranked[1]?.score ?? -Infinity) ? top : undefined
   const previousLeader = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (!entries.isSuccess) return
     if (previousLeader.current !== undefined && leader && leader.player_id !== previousLeader.current) {
-      toast(`${leader.name} takes the lead!`, <Crown size={18} className="crown" aria-hidden="true" />)
+      toast(`${leader.name} takes the lead`, <Crown size={16} className="crown" aria-hidden="true" />)
     }
     previousLeader.current = leader?.player_id ?? ''
   }, [leader, entries.isSuccess, toast])
@@ -82,8 +81,8 @@ export function LeaderboardPage() {
   if (leaderboard.error) {
     return (
       <>
-        <NavBar back={{ label: 'Back', to: '/' }} />
-        <main className="screen">
+        <TopBar crumbs={[{ label: 'Games', to: '/' }]} />
+        <main className="page">
           <ErrorBanner message={errorMessage(leaderboard.error)} />
         </main>
       </>
@@ -95,97 +94,104 @@ export function LeaderboardPage() {
     setScore.mutate({ playerId: entry.player_id, score }, { onError: (e) => toast(errorMessage(e)) })
   }
 
+  const addButton = (primary: boolean) => (
+    <button
+      type="button"
+      className={primary ? 'btn btn--primary' : 'btn btn--secondary'}
+      onClick={() => (addEntry.reset(), setDialog('add'))}
+    >
+      <UserPlus size={16} aria-hidden="true" />
+      Add players
+    </button>
+  )
+
   return (
     <>
-      <NavBar
-        title={name}
-        back={{ label: gameName, to: backTo }}
-        trailing={
-          <>
-            {ranked.length > 0 && (
-              <button type="button" className="btn btn--plain" onClick={() => setEditing((e) => !e)}>
-                {editing ? 'Done' : 'Edit'}
-              </button>
-            )}
-            <button type="button" className="icon-btn" onClick={() => setDialog('menu')} aria-label="Leaderboard options">
-              <Ellipsis size={24} />
-            </button>
-          </>
-        }
-      />
+      <TopBar crumbs={[{ label: 'Games', to: '/' }, { label: gameName, to: backTo }, { label: name || '…' }]} />
 
-      <main className="screen">
+      <main className="page">
         {leaderboard.isPending ? (
           <Loading />
         ) : (
           <>
-            <PageHeader title={name} subtitle={gameName} />
+            <PageHeader
+              title={name}
+              subtitle={gameName}
+              actions={
+                <>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => (updateLeaderboard.reset(), setDialog('rename'))}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--danger-text"
+                    onClick={() => (deleteLeaderboard.reset(), setDialog('delete'))}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Delete
+                  </button>
+                  {ranked.length > 0 && addButton(true)}
+                </>
+              }
+            />
 
             {entries.error && <ErrorBanner message={errorMessage(entries.error)} />}
             {entries.isPending && <Loading label="Loading scores" />}
 
             {entries.isSuccess && ranked.length === 0 && (
               <EmptyState
-                icon={<Users size={30} />}
-                title="No Players Yet"
+                icon={<Users size={22} />}
+                title="No players yet"
                 message="Add everyone who’s playing. Scores start at zero."
-                action={
-                  <button type="button" className="btn btn--filled" onClick={() => (addEntry.reset(), setDialog('add'))}>
-                    <UserPlus size={20} aria-hidden="true" />
-                    Add Players
-                  </button>
-                }
+                action={addButton(true)}
               />
             )}
 
             {ranked.length > 0 && (
-              <LayoutGroup>
-                {/* Wait for the first points: a podium of three tied zeros says nothing. */}
-                {ranked[0].score > 0 && <Podium top={ranked.slice(0, 3)} leaderId={leader?.player_id} />}
+              <>
+                {/* Wait for the first points: three tied zeros say nothing. */}
+                {ranked[0].score > 0 && <TopThree top={ranked.slice(0, 3)} leaderId={leader?.player_id} />}
 
-                <h2 className="section-header">Standings</h2>
-                <ul className="list glass">
-                  <AnimatePresence initial={false}>
-                    {ranked.map((entry) => (
-                      <motion.li
-                        key={entry.player_id}
-                        layout="position"
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.96 }}
-                        transition={springs.snappy}
-                      >
-                        <div className="rank-row">
-                          <AnimatePresence initial={false}>
-                            {editing && (
-                              <motion.button
-                                type="button"
-                                className="remove-btn"
-                                aria-label={`Remove ${entry.name}`}
-                                onClick={() => (removeEntry.reset(), setDialog({ removeFor: entry }))}
-                                initial={{ scale: 0, width: 0, marginRight: -12 }}
-                                animate={{ scale: 1, width: 28, marginRight: 0 }}
-                                exit={{ scale: 0, width: 0, marginRight: -12 }}
-                                transition={springs.snappy}
-                              >
-                                <Minus size={18} strokeWidth={3} aria-hidden="true" />
-                              </motion.button>
-                            )}
-                          </AnimatePresence>
-                          <span className="rank-row__rank numeric">{entry.rank}</span>
-                          <Avatar name={entry.name} size={38} />
-                          <span className="row__main row__title headline">{entry.name}</span>
+                <section className="card">
+                  <div className="card__header">
+                    <h2 className="card__title">Standings</h2>
+                    <span className="muted small">
+                      {ranked.length} {ranked.length === 1 ? 'player' : 'players'}
+                    </span>
+                  </div>
+                  <ul className="standings">
+                    <AnimatePresence initial={false}>
+                      {ranked.map((entry) => (
+                        <motion.li
+                          key={entry.player_id}
+                          layout="position"
+                          className="standings__row"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={motionPresets.spring}
+                        >
+                          <span className="standings__rank numeric" data-place={entry.score > 0 ? entry.rank : undefined}>
+                            {entry.rank}
+                          </span>
+                          <Avatar name={entry.name} size={32} />
+                          <span className="standings__name">{entry.name}</span>
                           <div className="stepper" role="group" aria-label={`${entry.name}'s score`}>
                             <button
                               type="button"
                               aria-label={`Subtract a point from ${entry.name}`}
                               onClick={() => changeScore(entry, entry.score - 1)}
                             >
-                              <Minus size={18} strokeWidth={2.6} aria-hidden="true" />
+                              <Minus size={15} aria-hidden="true" />
                             </button>
                             <button
                               type="button"
-                              className="score numeric"
+                              className="stepper__value numeric"
                               aria-label={`${entry.name} has ${entry.score} points. Set score`}
                               onClick={() => setDialog({ scoreFor: entry })}
                             >
@@ -196,54 +202,33 @@ export function LeaderboardPage() {
                               aria-label={`Add a point for ${entry.name}`}
                               onClick={() => changeScore(entry, entry.score + 1)}
                             >
-                              <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
+                              <Plus size={15} aria-hidden="true" />
                             </button>
                           </div>
-                        </div>
-                      </motion.li>
-                    ))}
-                  </AnimatePresence>
-                </ul>
-
-                <button
-                  type="button"
-                  className="btn btn--tinted btn--block"
-                  style={{ marginTop: '0.875rem' }}
-                  onClick={() => (addEntry.reset(), setDialog('add'))}
-                >
-                  <UserPlus size={20} aria-hidden="true" />
-                  Add Players
-                </button>
-              </LayoutGroup>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--sm standings__remove"
+                            aria-label={`Remove ${entry.name}`}
+                            title="Remove from leaderboard"
+                            onClick={() => (removeEntry.reset(), setDialog({ removeFor: entry }))}
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </button>
+                        </motion.li>
+                      ))}
+                    </AnimatePresence>
+                  </ul>
+                </section>
+              </>
             )}
           </>
         )}
       </main>
 
-      <Sheet open={dialog === 'menu'} onClose={close} title={name}>
-        <ul className="list glass">
-          <li>
-            <button
-              type="button"
-              className="row row--accent"
-              onClick={() => (updateLeaderboard.reset(), setDialog('rename'))}
-              data-autofocus
-            >
-              <Pencil size={20} aria-hidden="true" /> Rename Leaderboard
-            </button>
-          </li>
-          <li>
-            <button type="button" className="row row--danger" onClick={() => (deleteLeaderboard.reset(), setDialog('delete'))}>
-              <Trash2 size={20} aria-hidden="true" /> Delete Leaderboard
-            </button>
-          </li>
-        </ul>
-      </Sheet>
-
-      <NameSheet
+      <NameDialog
         open={dialog === 'rename'}
         onClose={close}
-        title="Rename Leaderboard"
+        title="Rename leaderboard"
         label="Name"
         initialValue={name}
         submitLabel="Save"
@@ -252,12 +237,12 @@ export function LeaderboardPage() {
         onSubmit={(newName) => updateLeaderboard.mutate({ name: newName }, { onSuccess: close })}
       />
 
-      <ConfirmSheet
+      <ConfirmDialog
         open={dialog === 'delete'}
         onClose={close}
         title={`Delete ${name}?`}
         message="Everyone’s scores on this leaderboard will be deleted. This can’t be undone."
-        confirmLabel="Delete Leaderboard"
+        confirmLabel="Delete leaderboard"
         pending={deleteLeaderboard.isPending}
         error={deleteLeaderboard.error ? errorMessage(deleteLeaderboard.error) : undefined}
         onConfirm={() =>
@@ -270,7 +255,7 @@ export function LeaderboardPage() {
         }
       />
 
-      <ConfirmSheet
+      <ConfirmDialog
         open={typeof dialog === 'object' && dialog !== null && 'removeFor' in dialog}
         onClose={close}
         title={dialog && typeof dialog === 'object' && 'removeFor' in dialog ? `Remove ${dialog.removeFor.name}?` : ''}
@@ -285,7 +270,7 @@ export function LeaderboardPage() {
         }}
       />
 
-      <ScoreSheet
+      <ScoreDialog
         entry={dialog && typeof dialog === 'object' && 'scoreFor' in dialog ? dialog.scoreFor : null}
         onClose={close}
         onSave={(entry, score) => {
@@ -294,7 +279,7 @@ export function LeaderboardPage() {
         }}
       />
 
-      <AddPlayersSheet
+      <AddPlayersDialog
         open={dialog === 'add'}
         onClose={close}
         players={players.data ?? []}
@@ -307,46 +292,33 @@ export function LeaderboardPage() {
   )
 }
 
-// ---- Podium -----------------------------------------------------------------
+// ---- Top three --------------------------------------------------------------
 
-function Podium({ top, leaderId }: { top: Ranked[]; leaderId?: string }) {
-  // Second place on the left, first in the middle, third on the right.
-  const order = [top[1], top[0], top[2]]
+function TopThree({ top, leaderId }: { top: Ranked[]; leaderId?: string }) {
   return (
-    <div className="podium">
-      {order.map((entry, column) => {
-        if (!entry) return <div key={`empty-${column}`} />
-        const isFirst = column === 1
-        return (
-          <motion.div
-            key={entry.player_id}
-            layoutId={`podium-${entry.player_id}`}
-            className={`podium__spot glass ${isFirst ? 'podium__spot--1' : ''}`}
-            transition={springs.bouncy}
-          >
-            <div style={{ height: 26 }}>
-              {entry.player_id === leaderId && (
-                <motion.div
-                  key={leaderId}
-                  initial={{ scale: 0, rotate: -30, y: 8 }}
-                  animate={{ scale: 1, rotate: 0, y: 0 }}
-                  transition={springs.bouncy}
-                >
-                  <Crown size={26} className="crown" aria-label="Leader" />
-                </motion.div>
-              )}
-            </div>
-            <Avatar name={entry.name} size={isFirst ? 64 : 52} />
-            <span className="podium__name">{entry.name}</span>
-            <span className="podium__score numeric">
-              <RollingNumber value={entry.score} />
-            </span>
-            <span className="podium__medal numeric" style={{ background: medalColors[entry.rank - 1] ?? 'var(--fill-strong)' }}>
-              {entry.rank}
-            </span>
-          </motion.div>
-        )
-      })}
+    <div className="top-three">
+      {top.map((entry) => (
+        <motion.div
+          key={entry.player_id}
+          layout
+          className="card top-three__card"
+          data-place={entry.rank}
+          transition={motionPresets.spring}
+        >
+          <div className="top-three__head">
+            <span className="top-three__place">{placeLabels[entry.rank - 1] ?? `${entry.rank}th`}</span>
+            {entry.player_id === leaderId && <Crown size={16} className="crown" aria-label="Leader" />}
+          </div>
+          <div className="top-three__player">
+            <Avatar name={entry.name} size={28} />
+            <span className="top-three__name">{entry.name}</span>
+          </div>
+          <span className="top-three__score numeric">
+            <RollingNumber value={entry.score} />
+            <span className="muted small"> pts</span>
+          </span>
+        </motion.div>
+      ))}
     </div>
   )
 }
@@ -369,14 +341,14 @@ function RollingNumber({ value }: { value: number }) {
           key={value}
           custom={direction}
           variants={{
-            enter: (d: number) => ({ y: `${d * 70}%`, opacity: 0, scale: 0.8 }),
-            center: { y: 0, opacity: 1, scale: 1 },
-            exit: (d: number) => ({ y: `${d * -70}%`, opacity: 0, scale: 0.8 }),
+            enter: (d: number) => ({ y: `${d * 60}%`, opacity: 0 }),
+            center: { y: 0, opacity: 1 },
+            exit: (d: number) => ({ y: `${d * -60}%`, opacity: 0 }),
           }}
           initial="enter"
           animate="center"
           exit="exit"
-          transition={springs.snappy}
+          transition={motionPresets.pop}
           style={{ gridArea: '1 / 1' }}
         >
           {value}
@@ -386,9 +358,9 @@ function RollingNumber({ value }: { value: number }) {
   )
 }
 
-// ---- Sheets -----------------------------------------------------------------
+// ---- Dialogs ----------------------------------------------------------------
 
-function ScoreSheet({
+function ScoreDialog({
   entry,
   onClose,
   onSave,
@@ -397,8 +369,9 @@ function ScoreSheet({
   onClose: () => void
   onSave: (entry: Ranked, score: number) => void
 }) {
+  const formId = useId()
   const [value, setValue] = useState('')
-  // Start from the player's current score each time the sheet opens.
+  // Start from the player's current score each time the dialog opens.
   const [shownFor, setShownFor] = useState<Ranked | null>(null)
   if (entry !== shownFor) {
     setShownFor(entry)
@@ -413,22 +386,22 @@ function ScoreSheet({
   }
 
   return (
-    <Sheet
+    <Dialog
       open={entry !== null}
       onClose={onClose}
-      title={entry ? `${entry.name}’s Score` : ''}
-      leading={
-        <button type="button" className="btn btn--plain" onClick={onClose}>
-          Cancel
-        </button>
-      }
-      trailing={
-        <button type="submit" form="score-form" className="btn btn--plain" disabled={!valid}>
-          Save
-        </button>
+      title={entry ? `Set ${entry.name}’s score` : ''}
+      footer={
+        <>
+          <button type="button" className="btn btn--secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="btn btn--primary" disabled={!valid}>
+            Save
+          </button>
+        </>
       }
     >
-      <form id="score-form" onSubmit={submit}>
+      <form id={formId} onSubmit={submit}>
         <TextField
           label="Score"
           type="number"
@@ -440,11 +413,11 @@ function ScoreSheet({
           onFocus={(e) => e.currentTarget.select()}
         />
       </form>
-    </Sheet>
+    </Dialog>
   )
 }
 
-function AddPlayersSheet({
+function AddPlayersDialog({
   open,
   onClose,
   players,
@@ -462,7 +435,7 @@ function AddPlayersSheet({
   onAdd: (player: { id: string; name: string }) => void
 }) {
   const [query, setQuery] = useState('')
-  // Clear the search each time the sheet opens.
+  // Clear the search each time the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -474,23 +447,24 @@ function AddPlayersSheet({
     .filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
 
   return (
-    <Sheet
+    <Dialog
       open={open}
       onClose={onClose}
-      title="Add Players"
-      trailing={
-        <button type="button" className="btn btn--plain" onClick={onClose}>
+      title="Add players"
+      description="Players appear here once they’ve created an account."
+      footer={
+        <button type="button" className="btn btn--secondary" onClick={onClose}>
           Done
         </button>
       }
     >
       <div className="stack">
         <div className="search">
-          <Search size={17} aria-hidden="true" />
+          <Search size={16} aria-hidden="true" />
           <input
-            className="field__input"
+            className="input"
             type="search"
-            placeholder="Search"
+            placeholder="Search players"
             aria-label="Search players"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -498,40 +472,39 @@ function AddPlayersSheet({
         </div>
         {error && <ErrorBanner message={error} />}
         {available.length === 0 ? (
-          <p className="subhead" style={{ textAlign: 'center', margin: '1.5rem 0' }}>
+          <p className="muted" style={{ textAlign: 'center', margin: '1rem 0' }}>
             {query ? 'No players match.' : 'Everyone’s already on this leaderboard.'}
           </p>
         ) : (
-          <ul className="list glass">
+          <ul className="picker">
             <AnimatePresence initial={false}>
               {available.map((player) => (
                 <motion.li
                   key={player.id}
                   layout="position"
                   exit={{ opacity: 0, height: 0 }}
-                  transition={springs.smooth}
+                  transition={motionPresets.fade}
                 >
-                  <button
-                    type="button"
-                    className="row"
-                    onClick={() => onAdd(player)}
-                    disabled={pendingId === player.id}
-                  >
-                    <Avatar name={player.name} size={34} />
-                    <span className="row__main row__title">{player.name}</span>
-                    <span className="badge" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                      <Plus size={16} strokeWidth={3} aria-label="Add" />
-                    </span>
-                  </button>
+                  <div className="picker__row">
+                    <Avatar name={player.name} size={28} />
+                    <span className="picker__name">{player.name}</span>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => onAdd(player)}
+                      disabled={pendingId === player.id}
+                      aria-label={`Add ${player.name}`}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Add
+                    </button>
+                  </div>
                 </motion.li>
               ))}
             </AnimatePresence>
           </ul>
         )}
-        <p className="footnote" style={{ textAlign: 'center', margin: 0 }}>
-          Players appear here once they’ve created an account.
-        </p>
       </div>
-    </Sheet>
+    </Dialog>
   )
 }

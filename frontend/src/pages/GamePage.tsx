@@ -1,15 +1,13 @@
-import { ChevronRight, Ellipsis, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
-import { motion } from 'motion/react'
+import { ChevronRight, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../api/client.ts'
 import { useCreateLeaderboard, useDeleteGame, useGame, useLeaderboards, useUpdateGame } from '../api/queries.ts'
-import { NameSheet } from '../components/NameSheet.tsx'
-import { springs } from '../components/design.ts'
-import { ConfirmSheet, EmptyState, ErrorBanner, Loading, NavBar, PageHeader, Sheet } from '../components/ui.tsx'
+import { NameDialog } from '../components/NameDialog.tsx'
+import { ConfirmDialog, EmptyState, ErrorBanner, Loading, PageHeader, TopBar } from '../components/ui.tsx'
 import { useToast } from '../components/Toasts.tsx'
 
-type Dialog = 'menu' | 'rename' | 'delete' | 'new-leaderboard' | null
+type Dialog = 'rename' | 'delete' | 'new-leaderboard' | null
 
 export function GamePage() {
   const { gameId = '' } = useParams()
@@ -28,103 +26,89 @@ export function GamePage() {
   if (game.error) {
     return (
       <>
-        <NavBar back={{ label: 'Games', to: '/' }} />
-        <main className="screen">
+        <TopBar crumbs={[{ label: 'Games', to: '/' }]} />
+        <main className="page">
           <ErrorBanner message={errorMessage(game.error)} />
         </main>
       </>
     )
   }
 
+  const newButton = (
+    <button type="button" className="btn btn--primary" onClick={() => (createLeaderboard.reset(), setDialog('new-leaderboard'))}>
+      <Plus size={16} aria-hidden="true" />
+      New leaderboard
+    </button>
+  )
+
   return (
     <>
-      <NavBar
-        title={name}
-        back={{ label: 'Games', to: '/' }}
-        trailing={
-          <button type="button" className="icon-btn" onClick={() => setDialog('menu')} aria-label="Game options">
-            <Ellipsis size={24} />
-          </button>
-        }
-      />
-      <main className="screen">
+      <TopBar crumbs={[{ label: 'Games', to: '/' }, { label: name || '…' }]} />
+      <main className="page">
         {game.isPending ? (
           <Loading />
         ) : (
           <>
-            <PageHeader title={name} subtitle="Leaderboards" />
+            <PageHeader
+              title={name}
+              subtitle="Leaderboards"
+              actions={
+                <>
+                  <button type="button" className="btn btn--secondary" onClick={() => (updateGame.reset(), setDialog('rename'))}>
+                    <Pencil size={15} aria-hidden="true" />
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--danger-text"
+                    onClick={() => (deleteGame.reset(), setDialog('delete'))}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Delete
+                  </button>
+                  {!!leaderboards.data?.length && newButton}
+                </>
+              }
+            />
 
             {leaderboards.error && <ErrorBanner message={errorMessage(leaderboards.error)} />}
             {leaderboards.isPending && <Loading />}
 
             {leaderboards.data?.length === 0 && (
               <EmptyState
-                icon={<Trophy size={30} />}
-                title="No Leaderboards"
+                icon={<Trophy size={22} />}
+                title="No leaderboards"
                 message={`Start one for tonight, a season, or a rivalry. You can have as many as you like for ${name}.`}
-                action={
-                  <button type="button" className="btn btn--filled" onClick={() => setDialog('new-leaderboard')}>
-                    <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
-                    New Leaderboard
-                  </button>
-                }
+                action={newButton}
               />
             )}
 
             {!!leaderboards.data?.length && (
-              <div className="stack">
-                <motion.ul
-                  className="list glass"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={springs.smooth}
-                >
-                  {leaderboards.data.map((board) => (
-                    <li key={board.id}>
-                      <Link to={`/leaderboards/${board.id}`} className="row">
-                        <span className="empty__icon" style={{ width: 36, height: 36, margin: 0, borderRadius: 10 }}>
-                          <Trophy size={18} aria-hidden="true" />
-                        </span>
-                        <span className="row__main">
-                          <span className="row__title headline" style={{ display: 'block' }}>
-                            {board.name}
-                          </span>
-                          <span className="footnote">Started {formatDate(board.created_at)}</span>
-                        </span>
-                        <ChevronRight className="row__chevron" size={20} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </motion.ul>
-                <button type="button" className="btn btn--tinted btn--block" onClick={() => setDialog('new-leaderboard')}>
-                  <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
-                  New Leaderboard
-                </button>
-              </div>
+              <ul className="card list">
+                {leaderboards.data.map((board) => (
+                  <li key={board.id}>
+                    <Link to={`/leaderboards/${board.id}`} className="list__row">
+                      <span className="list__icon" aria-hidden="true">
+                        <Trophy size={16} />
+                      </span>
+                      <span className="list__main">
+                        <span className="list__title">{board.name}</span>
+                        <span className="muted small">Started {formatDate(board.created_at)}</span>
+                      </span>
+                      <ChevronRight className="list__chevron" size={16} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </>
         )}
       </main>
 
-      <Sheet open={dialog === 'menu'} onClose={close} title={name}>
-        <ul className="list glass">
-          <li>
-            <button type="button" className="row row--accent" onClick={() => (updateGame.reset(), setDialog('rename'))} data-autofocus>
-              <Pencil size={20} aria-hidden="true" /> Rename Game
-            </button>
-          </li>
-          <li>
-            <button type="button" className="row row--danger" onClick={() => (deleteGame.reset(), setDialog('delete'))}>
-              <Trash2 size={20} aria-hidden="true" /> Delete Game
-            </button>
-          </li>
-        </ul>
-      </Sheet>
-
-      <NameSheet
+      <NameDialog
         open={dialog === 'rename'}
         onClose={close}
-        title="Rename Game"
+        title="Rename game"
         label="Name"
         initialValue={name}
         submitLabel="Save"
@@ -133,13 +117,13 @@ export function GamePage() {
         onSubmit={(newName) => updateGame.mutate({ name: newName }, { onSuccess: close })}
       />
 
-      <NameSheet
+      <NameDialog
         open={dialog === 'new-leaderboard'}
         onClose={close}
-        title="New Leaderboard"
+        title="New leaderboard"
         label="Name"
         placeholder="Season 1, Friday night…"
-        submitLabel="Create"
+        submitLabel="Create leaderboard"
         pending={createLeaderboard.isPending}
         error={createLeaderboard.error ? errorMessage(createLeaderboard.error) : undefined}
         onSubmit={(boardName) =>
@@ -152,12 +136,12 @@ export function GamePage() {
         }
       />
 
-      <ConfirmSheet
+      <ConfirmDialog
         open={dialog === 'delete'}
         onClose={close}
         title={`Delete ${name}?`}
         message="This also deletes all of its leaderboards and scores. This can’t be undone."
-        confirmLabel="Delete Game"
+        confirmLabel="Delete game"
         pending={deleteGame.isPending}
         error={deleteGame.error ? errorMessage(deleteGame.error) : undefined}
         onConfirm={() =>

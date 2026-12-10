@@ -1,27 +1,25 @@
-import { ChevronRight, KeyRound, LogOut, Pencil, Trash2 } from 'lucide-react'
-import { motion } from 'motion/react'
-import { useState, type FormEvent } from 'react'
+import { KeyRound, LogOut, Pencil, Trash2 } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client.ts'
 import { useDeletePlayer, useUpdatePlayer } from '../api/queries.ts'
 import { useAuth } from '../auth/AuthContext.tsx'
-import { NameSheet } from '../components/NameSheet.tsx'
+import { NameDialog } from '../components/NameDialog.tsx'
 import { useToast } from '../components/Toasts.tsx'
-import { springs } from '../components/design.ts'
-import { Avatar, ConfirmSheet, ErrorBanner, NavBar, Sheet, TextField } from '../components/ui.tsx'
+import { Avatar, ConfirmDialog, Dialog, ErrorBanner, TextField, TopBar } from '../components/ui.tsx'
 
-type Dialog = 'name' | 'password' | 'delete' | null
+type DialogName = 'name' | 'password' | 'delete' | null
 
 export function ProfilePage() {
   const { player, signOut, updatePlayer } = useAuth()
   const toast = useToast()
   const update = useUpdatePlayer(player?.id ?? '')
   const remove = useDeletePlayer(player?.id ?? '')
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<DialogName>(null)
   const close = () => setDialog(null)
 
   if (!player) return null
 
-  function open(next: Dialog) {
+  function open(next: DialogName) {
     update.reset()
     remove.reset()
     setDialog(next)
@@ -29,63 +27,71 @@ export function ProfilePage() {
 
   return (
     <>
-      <NavBar title="Profile" back={{ label: 'Games', to: '/' }} />
-      <main className="screen">
-        <motion.div
-          className="auth__brand"
-          style={{ padding: '1rem 0 0.5rem' }}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={springs.smooth}
-        >
-          <Avatar name={player.name} size={96} />
+      <TopBar crumbs={[{ label: 'Profile' }]} />
+      <main className="page page--narrow">
+        <div className="profile-head">
+          <Avatar name={player.name} size={56} />
           <div>
-            <h1 className="title-2">{player.name}</h1>
-            <p className="footnote" style={{ margin: '0.25rem 0 0' }}>
+            <h1 className="page-title">{player.name}</h1>
+            <p className="muted">
               Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
             </p>
           </div>
-        </motion.div>
+        </div>
 
-        <h2 className="section-header">Account</h2>
-        <ul className="list glass">
-          <li>
-            <button type="button" className="row" onClick={() => open('name')}>
-              <Pencil size={20} className="row--accent" aria-hidden="true" />
-              <span className="row__main">Change Name</span>
-              <ChevronRight className="row__chevron" size={20} aria-hidden="true" />
+        <section className="card settings">
+          <h2 className="settings__heading">Account</h2>
+          <div className="settings__row">
+            <div>
+              <div className="settings__label">Name</div>
+              <div className="muted small">{player.name}</div>
+            </div>
+            <button type="button" className="btn btn--secondary" onClick={() => open('name')}>
+              <Pencil size={15} aria-hidden="true" />
+              Change
             </button>
-          </li>
-          <li>
-            <button type="button" className="row" onClick={() => open('password')}>
-              <KeyRound size={20} className="row--accent" aria-hidden="true" />
-              <span className="row__main">Change Password</span>
-              <ChevronRight className="row__chevron" size={20} aria-hidden="true" />
+          </div>
+          <div className="settings__row">
+            <div>
+              <div className="settings__label">Password</div>
+              <div className="muted small">Use at least 8 characters.</div>
+            </div>
+            <button type="button" className="btn btn--secondary" onClick={() => open('password')}>
+              <KeyRound size={15} aria-hidden="true" />
+              Change
             </button>
-          </li>
-        </ul>
+          </div>
+          <div className="settings__row">
+            <div>
+              <div className="settings__label">Sign out</div>
+              <div className="muted small">Sign out of Game Night on this device.</div>
+            </div>
+            <button type="button" className="btn btn--secondary" onClick={signOut}>
+              <LogOut size={15} aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
+        </section>
 
-        <div style={{ height: '1.75rem' }} />
-        <ul className="list glass">
-          <li>
-            <button type="button" className="row row--accent" onClick={signOut}>
-              <LogOut size={20} aria-hidden="true" />
-              <span className="row__main">Sign Out</span>
+        <section className="card settings settings--danger">
+          <h2 className="settings__heading">Danger zone</h2>
+          <div className="settings__row">
+            <div>
+              <div className="settings__label">Delete account</div>
+              <div className="muted small">You won’t be able to sign in again. Past scores stay on their leaderboards.</div>
+            </div>
+            <button type="button" className="btn btn--danger" onClick={() => open('delete')}>
+              <Trash2 size={15} aria-hidden="true" />
+              Delete
             </button>
-          </li>
-          <li>
-            <button type="button" className="row row--danger" onClick={() => open('delete')}>
-              <Trash2 size={20} aria-hidden="true" />
-              <span className="row__main">Delete Account</span>
-            </button>
-          </li>
-        </ul>
+          </div>
+        </section>
       </main>
 
-      <NameSheet
+      <NameDialog
         open={dialog === 'name'}
         onClose={close}
-        title="Change Name"
+        title="Change name"
         label="Name"
         initialValue={player.name}
         maxLength={32}
@@ -106,7 +112,7 @@ export function ProfilePage() {
         }
       />
 
-      <PasswordSheet
+      <PasswordDialog
         open={dialog === 'password'}
         onClose={close}
         pending={update.isPending}
@@ -124,12 +130,12 @@ export function ProfilePage() {
         }
       />
 
-      <ConfirmSheet
+      <ConfirmDialog
         open={dialog === 'delete'}
         onClose={close}
-        title="Delete Your Account?"
+        title="Delete your account?"
         message="You’ll be signed out and won’t be able to sign in again. Your past scores stay on their leaderboards."
-        confirmLabel="Delete Account"
+        confirmLabel="Delete account"
         pending={remove.isPending}
         error={remove.error ? errorMessage(remove.error) : undefined}
         onConfirm={() => remove.mutate(undefined, { onSuccess: signOut })}
@@ -138,7 +144,7 @@ export function ProfilePage() {
   )
 }
 
-function PasswordSheet({
+function PasswordDialog({
   open,
   onClose,
   pending,
@@ -151,6 +157,7 @@ function PasswordSheet({
   error?: string
   onSave: (password: string) => void
 }) {
+  const formId = useId()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const mismatch = confirm.length > 0 && confirm !== password
@@ -162,24 +169,24 @@ function PasswordSheet({
   }
 
   return (
-    <Sheet
+    <Dialog
       open={open}
       onClose={onClose}
-      title="Change Password"
-      leading={
-        <button type="button" className="btn btn--plain" onClick={onClose}>
-          Cancel
-        </button>
-      }
-      trailing={
-        <button type="submit" form="password-form" className="btn btn--plain" disabled={!valid || pending}>
-          {pending ? 'Saving…' : 'Save'}
-        </button>
+      title="Change password"
+      footer={
+        <>
+          <button type="button" className="btn btn--secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="btn btn--primary" disabled={!valid || pending}>
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+        </>
       }
     >
-      <form id="password-form" className="stack" onSubmit={submit}>
+      <form id={formId} className="stack" onSubmit={submit}>
         <TextField
-          label="New Password"
+          label="New password"
           type="password"
           autoComplete="new-password"
           minLength={8}
@@ -189,15 +196,15 @@ function PasswordSheet({
           hint="At least 8 characters."
         />
         <TextField
-          label="Confirm Password"
+          label="Confirm password"
           type="password"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          hint={mismatch ? 'Passwords don’t match.' : undefined}
+          error={mismatch ? 'Passwords don’t match.' : undefined}
         />
         {error && <ErrorBanner message={error} />}
       </form>
-    </Sheet>
+    </Dialog>
   )
 }

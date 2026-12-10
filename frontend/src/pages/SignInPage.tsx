@@ -1,10 +1,8 @@
-import { AnimatePresence, motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client.ts'
 import { useLogin, useRegister } from '../api/queries.ts'
 import { useAuth } from '../auth/AuthContext.tsx'
-import { springs } from '../components/design.ts'
-import { ErrorBanner, Segmented, TextField } from '../components/ui.tsx'
+import { ErrorBanner, Tabs, TextField } from '../components/ui.tsx'
 
 type Mode = 'sign-in' | 'register'
 
@@ -40,29 +38,20 @@ export function SignInPage() {
 
   return (
     <main className="auth">
-      <motion.div
-        className="auth__card glass"
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={springs.smooth}
-      >
-        <div className="auth__brand">
-          <img className="app-icon" src="/favicon.svg" alt="" />
-          <div>
-            <h1 className="large-title">Game Night</h1>
-            <p className="subhead" style={{ margin: '0.25rem 0 0' }}>
-              Keep score. Settle arguments.
-            </p>
-          </div>
-        </div>
+      <div className="auth__brand">
+        <img src="/favicon.svg" alt="" width={40} height={40} />
+        <h1 className="page-title">Game Night</h1>
+        <p className="muted">Keep score. Settle arguments.</p>
+      </div>
 
-        <Segmented
+      <div className="card auth__card">
+        <Tabs
           label="Account"
           value={mode}
           onChange={switchMode}
           options={[
-            { value: 'sign-in', label: 'Sign In' },
-            { value: 'register', label: 'Create Account' },
+            { value: 'sign-in', label: 'Sign in' },
+            { value: 'register', label: 'Create account' },
           ]}
         />
 
@@ -92,7 +81,7 @@ export function SignInPage() {
           />
           {mode === 'register' && (
             <TextField
-              label="Invite Code"
+              label="Invite code"
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
@@ -103,24 +92,13 @@ export function SignInPage() {
             />
           )}
 
-          <AnimatePresence initial={false}>
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={springs.smooth}
-              >
-                <ErrorBanner message={errorMessage(error)} />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {error && <ErrorBanner message={errorMessage(error)} />}
 
-          <button type="submit" className="btn btn--filled btn--block" disabled={pending}>
-            {pending ? 'One moment…' : mode === 'register' ? 'Create Account' : 'Sign In'}
+          <button type="submit" className="btn btn--primary btn--block" disabled={pending}>
+            {pending ? 'One moment…' : mode === 'register' ? 'Create account' : 'Sign in'}
           </button>
         </form>
-      </motion.div>
+      </div>
     </main>
   )
 }

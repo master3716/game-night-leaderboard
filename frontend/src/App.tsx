@@ -1,7 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext.tsx'
-import { Backdrop } from './components/ui.tsx'
 import { GamePage } from './pages/GamePage.tsx'
 import { GamesPage } from './pages/GamesPage.tsx'
 import { LeaderboardPage } from './pages/LeaderboardPage.tsx'
@@ -13,7 +12,6 @@ export default function App() {
   return (
     // Respect the device's "reduce motion" setting for every animation.
     <MotionConfig reducedMotion="user">
-      <Backdrop />
       <BrowserRouter>
         {player ? (
           <Routes>
