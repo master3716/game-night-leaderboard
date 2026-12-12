@@ -28,7 +28,7 @@ type LeaderboardPlayerPath struct {
 
 type CreateLeaderboardPlayerRequest struct {
 	PlayerID uuid.UUID `json:"player_id" format:"uuid"`
-	Score    int       `json:"score,omitempty" default:"0"`
+	Score    int       `json:"score,omitempty" default:"0" minimum:"0"`
 }
 
 type CreateLeaderboardPlayerInput struct {
@@ -47,7 +47,7 @@ type ListLeaderboardPlayersInput struct {
 }
 
 type UpdateLeaderboardPlayerRequest struct {
-	Score int `json:"score"`
+	Score int `json:"score" minimum:"0"`
 }
 
 type UpdateLeaderboardPlayerInput struct {
@@ -70,4 +70,19 @@ type LeaderboardPlayerList struct {
 
 type LeaderboardPlayerListOutput struct {
 	Body LeaderboardPlayerList
+}
+
+// GetPlayerStatsInput asks for one player's statistics on a leaderboard.
+type GetPlayerStatsInput struct {
+	LeaderboardPlayerPath
+}
+
+type PlayerStatsResponse struct {
+	LeaderboardID uuid.UUID `json:"leaderboard_id" format:"uuid"`
+	PlayerID      uuid.UUID `json:"player_id" format:"uuid"`
+	WinRate       float64   `json:"win_rate" minimum:"0" maximum:"100" doc:"Share of the leaderboard's points the player has, as a percentage. Each point counts as one game won."`
+}
+
+type PlayerStatsOutput struct {
+	Body PlayerStatsResponse
 }

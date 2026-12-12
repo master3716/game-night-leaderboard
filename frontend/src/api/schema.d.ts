@@ -149,6 +149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leaderboards/{leaderboard_id}/players/{player_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a player's win rate on a leaderboard */
+        get: operations["get-leaderboard-player-stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players": {
         parameters: {
             query?: never;
@@ -435,6 +452,23 @@ export interface components {
             name: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        PlayerStatsResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PlayerStatsResponse.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            leaderboard_id: string;
+            /** Format: uuid */
+            player_id: string;
+            /**
+             * Format: double
+             * @description Share of the leaderboard's points the player has, as a percentage. Each point counts as one game won.
+             */
+            win_rate: number;
         };
         RegisterRequest: {
             /**
@@ -1055,6 +1089,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-leaderboard-player-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaderboard_id: string;
+                player_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerStatsResponse"];
+                };
             };
             /** @description Error */
             default: {

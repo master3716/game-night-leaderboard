@@ -29,7 +29,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardOutput{Body: leaderboard}, nil
+		return &dto.LeaderboardOutput{Body: *leaderboard}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -43,7 +43,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardListOutput{Body: list}, nil
+		return &dto.LeaderboardListOutput{Body: *list}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -57,7 +57,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardOutput{Body: leaderboard}, nil
+		return &dto.LeaderboardOutput{Body: *leaderboard}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -72,7 +72,7 @@ func registerLeaderboardRoutes(api huma.API, s *service.LeaderboardService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardOutput{Body: leaderboard}, nil
+		return &dto.LeaderboardOutput{Body: *leaderboard}, nil
 	})
 
 	huma.Register(api, huma.Operation{

@@ -12,6 +12,9 @@ export const keys = {
   leaderboards: (gameId: string) => ['leaderboards', { gameId }] as const,
   leaderboard: (id: string) => ['leaderboard', id] as const,
   entries: (leaderboardId: string) => ['entries', leaderboardId] as const,
+  // Under entries, so anything that refreshes the entries refreshes these too.
+  winRate: (leaderboardId: string, playerId: string, scores: string) =>
+    ['entries', leaderboardId, 'win-rate', playerId, scores] as const,
 }
 
 // ---- Auth -------------------------------------------------------------------
@@ -215,6 +218,28 @@ export function useSetScore(leaderboardId: string) {
         return queryClient.invalidateQueries({ queryKey: key })
       }
     },
+  })
+}
+
+/**
+ * A player's win rate on a leaderboard, from 0 to 100. `scores` should change
+ * whenever any score on the leaderboard does (for example the scores joined
+ * together), so the rate is fetched again after every change, including
+ * changes other people make.
+ */
+export function useWinRate(leaderboardId: string, playerId: string, scores: string) {
+  return useQuery({
+    queryKey: keys.winRate(leaderboardId, playerId, scores),
+    queryFn: () =>
+      unwrap(
+        api.GET('/leaderboards/{leaderboard_id}/players/{player_id}/stats', {
+          params: { path: { leaderboard_id: leaderboardId, player_id: playerId } },
+        }),
+      ),
+    select: (stats) => stats.win_rate,
+    // Keep showing the last rate while the new one loads, instead of blanking.
+    placeholderData: (previous) => previous,
+    staleTime: Infinity,
   })
 }
 
