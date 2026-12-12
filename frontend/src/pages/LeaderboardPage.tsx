@@ -13,6 +13,7 @@ import {
   useRemoveEntry,
   useSetScore,
   useUpdateLeaderboard,
+  useWinRate,
 } from '../api/queries.ts'
 import { NameDialog } from '../components/NameDialog.tsx'
 import { useToast } from '../components/Toasts.tsx'
@@ -60,6 +61,8 @@ export function LeaderboardPage() {
 
   const names = useMemo(() => new Map((players.data ?? []).map((p) => [p.id, p.name])), [players.data])
   const ranked = useMemo(() => rank(entries.data ?? [], names), [entries.data, names])
+  // Changes whenever any score does, so each player's win rate is refetched.
+  const scoreSignature = ranked.map((e) => `${e.player_id}:${e.score}`).join(',')
 
   // The leader has points and is strictly ahead; nobody leads a tie or an
   // all-zero board. Announce when that changes (not on first load).
@@ -180,12 +183,16 @@ export function LeaderboardPage() {
                             {entry.rank}
                           </span>
                           <Avatar name={entry.name} size={32} />
-                          <span className="standings__name">{entry.name}</span>
+                          <span className="standings__name">
+                            <span className="standings__player">{entry.name}</span>
+                            <WinRate leaderboardId={leaderboardId} playerId={entry.player_id} scores={scoreSignature} />
+                          </span>
                           <div className="stepper" role="group" aria-label={`${entry.name}'s score`}>
                             <button
                               type="button"
                               aria-label={`Subtract a point from ${entry.name}`}
-                              onClick={() => changeScore(entry, entry.score - 1)}
+                              disabled={entry.score <= 0}
+                              onClick={() => changeScore(entry, Math.max(0, entry.score - 1))}
                             >
                               <Minus size={15} aria-hidden="true" />
                             </button>
@@ -292,6 +299,14 @@ export function LeaderboardPage() {
   )
 }
 
+// ---- Win rate ---------------------------------------------------------------
+
+function WinRate({ leaderboardId, playerId, scores }: { leaderboardId: string; playerId: string; scores: string }) {
+  const winRate = useWinRate(leaderboardId, playerId, scores)
+  if (winRate.data === undefined) return null
+  return <span className="standings__rate">{Math.round(winRate.data)}% win rate</span>
+}
+
 // ---- Top three --------------------------------------------------------------
 
 function TopThree({ top, leaderId }: { top: Ranked[]; leaderId?: string }) {
@@ -378,7 +393,7 @@ function ScoreDialog({
     if (entry) setValue(String(entry.score))
   }
   const parsed = Number(value)
-  const valid = value.trim() !== '' && Number.isInteger(parsed) && Math.abs(parsed) <= 1_000_000_000
+  const valid = value.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 1_000_000_000
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -407,6 +422,8 @@ function ScoreDialog({
           type="number"
           inputMode="numeric"
           step={1}
+          min={0}
+          hint="A whole number, 0 or more."
           required
           value={value}
           onChange={(e) => setValue(e.target.value)}

@@ -20,31 +20,34 @@ func NewPlayerService(u uow.UnitOfWork) *PlayerService {
 	return &PlayerService{uow: u}
 }
 
-func (s *PlayerService) Get(ctx context.Context, id uuid.UUID) (dto.PlayerResponse, error) {
+func (s *PlayerService) Get(ctx context.Context, id uuid.UUID) (*dto.PlayerResponse, error) {
 	player, err := s.uow.Repos().Players.GetPlayer(ctx, id)
 	if err != nil {
-		return dto.PlayerResponse{}, translate(err, "player")
+		return nil, translate(err, "player")
 	}
 	return toPlayerResponse(player), nil
 }
 
-func (s *PlayerService) List(ctx context.Context, p dto.Pagination) (dto.PlayerList, error) {
+func (s *PlayerService) List(ctx context.Context, p dto.Pagination) (*dto.PlayerList, error) {
 	offset, limit, p := pageBounds(p)
-	var list dto.PlayerList
+	var list *dto.PlayerList
 	err := s.uow.Do(ctx, func(repos uow.Repositories) error {
 		players, total, err := repos.Players.ListPlayers(ctx, offset, limit)
 		if err != nil {
 			return err
 		}
-		list = dto.PlayerList{Items: mapAll(players, toPlayerResponse), ListMeta: listMeta(p, total)}
+		list = &dto.PlayerList{Items: mapAll(players, toPlayerResponse), ListMeta: listMeta(p, total)}
 		return nil
 	})
-	return list, err
+	if err != nil {
+		return nil, err
+	}
+	return list, nil
 }
 
 // Update changes the fields set in req. A new password is hashed before it
 // is stored. It returns ErrAlreadyExists if the new name is taken.
-func (s *PlayerService) Update(ctx context.Context, id uuid.UUID, req dto.UpdatePlayerRequest) (dto.PlayerResponse, error) {
+func (s *PlayerService) Update(ctx context.Context, id uuid.UUID, req dto.UpdatePlayerRequest) (*dto.PlayerResponse, error) {
 	var updates domain.Player
 	if req.Name != nil {
 		updates.Name = *req.Name
@@ -52,7 +55,7 @@ func (s *PlayerService) Update(ctx context.Context, id uuid.UUID, req dto.Update
 	if req.Password != nil {
 		hash, err := hashPassword(*req.Password)
 		if err != nil {
-			return dto.PlayerResponse{}, err
+			return nil, err
 		}
 		updates.PasswordHash = hash
 	}
@@ -67,7 +70,7 @@ func (s *PlayerService) Update(ctx context.Context, id uuid.UUID, req dto.Update
 		return translate(err, "player")
 	})
 	if err != nil {
-		return dto.PlayerResponse{}, err
+		return nil, err
 	}
 	return toPlayerResponse(player), nil
 }

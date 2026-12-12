@@ -42,6 +42,8 @@ type LeaderboardPlayerRepository interface {
 	CreateLeaderboardPlayer(ctx context.Context, entry domain.LeaderboardPlayer) (*domain.LeaderboardPlayer, error)
 	GetLeaderboardPlayer(ctx context.Context, leaderboardID, playerID uuid.UUID) (*domain.LeaderboardPlayer, error)
 	ListLeaderboardPlayers(ctx context.Context, leaderboardID uuid.UUID, offset, limit int) ([]domain.LeaderboardPlayer, int64, error)
+	GetLeaderboardPlayers(ctx context.Context, leaderboardID uuid.UUID) ([]domain.LeaderboardPlayer, error)
+	GetAllLeaderboardPlayers(ctx context.Context) ([]domain.LeaderboardPlayer, error)
 	UpdateScore(ctx context.Context, leaderboardID, playerID uuid.UUID, score int) (*domain.LeaderboardPlayer, error)
 	DeleteLeaderboardPlayer(ctx context.Context, leaderboardID, playerID uuid.UUID) error
 }

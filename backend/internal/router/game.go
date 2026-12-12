@@ -29,7 +29,7 @@ func registerGameRoutes(api huma.API, s *service.GameService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.GameOutput{Body: game}, nil
+		return &dto.GameOutput{Body: *game}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -43,7 +43,7 @@ func registerGameRoutes(api huma.API, s *service.GameService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.GameListOutput{Body: list}, nil
+		return &dto.GameListOutput{Body: *list}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -57,7 +57,7 @@ func registerGameRoutes(api huma.API, s *service.GameService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.GameOutput{Body: game}, nil
+		return &dto.GameOutput{Body: *game}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -72,7 +72,7 @@ func registerGameRoutes(api huma.API, s *service.GameService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.GameOutput{Body: game}, nil
+		return &dto.GameOutput{Body: *game}, nil
 	})
 
 	huma.Register(api, huma.Operation{

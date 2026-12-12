@@ -36,17 +36,17 @@ func NewAuthService(u uow.UnitOfWork, tokens TokenIssuer, inviteCode string) *Au
 // Register creates a player. It returns ErrInvalidInviteCode if an invite
 // code is required and req doesn't have the right one, and ErrAlreadyExists
 // if the name is taken.
-func (s *AuthService) Register(ctx context.Context, req dto.RegisterRequest) (dto.PlayerResponse, error) {
+func (s *AuthService) Register(ctx context.Context, req dto.RegisterRequest) (*dto.PlayerResponse, error) {
 	if s.inviteCode != "" && !sameSecret(req.InviteCode, s.inviteCode) {
-		return dto.PlayerResponse{}, ErrInvalidInviteCode
+		return nil, ErrInvalidInviteCode
 	}
 	hash, err := hashPassword(req.Password)
 	if err != nil {
-		return dto.PlayerResponse{}, err
+		return nil, err
 	}
 	player, err := s.uow.Repos().Players.CreatePlayer(ctx, domain.Player{Name: req.Name, PasswordHash: hash})
 	if err != nil {
-		return dto.PlayerResponse{}, translate(err, "player")
+		return nil, translate(err, "player")
 	}
 	return toPlayerResponse(player), nil
 }
@@ -54,23 +54,23 @@ func (s *AuthService) Register(ctx context.Context, req dto.RegisterRequest) (dt
 // Login checks the credentials and returns a token. A wrong name and a wrong
 // password both return ErrInvalidCredentials, so callers can't tell which
 // names exist.
-func (s *AuthService) Login(ctx context.Context, req dto.Credentials) (dto.LoginResponse, error) {
+func (s *AuthService) Login(ctx context.Context, req dto.Credentials) (*dto.LoginResponse, error) {
 	player, err := s.uow.Repos().Players.GetPlayerByName(ctx, req.Name)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		_ = bcrypt.CompareHashAndPassword(dummyHash(), []byte(req.Password))
-		return dto.LoginResponse{}, ErrInvalidCredentials
+		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
-		return dto.LoginResponse{}, err
+		return nil, err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(player.PasswordHash), []byte(req.Password)) != nil {
-		return dto.LoginResponse{}, ErrInvalidCredentials
+		return nil, ErrInvalidCredentials
 	}
 	token, err := s.tokens.Issue(player.ID)
 	if err != nil {
-		return dto.LoginResponse{}, err
+		return nil, err
 	}
-	return dto.LoginResponse{Token: token, Player: toPlayerResponse(player)}, nil
+	return &dto.LoginResponse{Token: token, Player: *toPlayerResponse(player)}, nil
 }
 
 // sameSecret compares two secrets in constant time. Hashing first makes the

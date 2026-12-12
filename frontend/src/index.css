@@ -909,12 +909,27 @@ ul {
 }
 
 .standings__name {
+  display: grid;
   flex: 1;
   min-width: 0;
+}
+
+.standings__player {
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.standings__rate {
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.stepper button:disabled {
+  color: var(--text-3);
+  background: transparent;
+  cursor: not-allowed;
 }
 
 .standings__remove {

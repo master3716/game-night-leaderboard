@@ -51,6 +51,16 @@ func (lpa *LeaderboardPlayerAccessor) GetLeaderboardPlayers(ctx context.Context,
 	return entries, nil
 }
 
+// GetAllLeaderboardPlayers returns every entry of every leaderboard, without
+// paging. Meant for working out statistics across all leaderboards.
+func (lpa *LeaderboardPlayerAccessor) GetAllLeaderboardPlayers(ctx context.Context) ([]domain.LeaderboardPlayer, error) {
+	entries, err := gorm.G[domain.LeaderboardPlayer](lpa.db).Find(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
 // UpdateScore sets the entry's score and returns the updated entry. It sets
 // the one column explicitly, so a score of 0 is saved too.
 func (lpa *LeaderboardPlayerAccessor) UpdateScore(ctx context.Context, leaderboardID, playerID uuid.UUID, score int) (*domain.LeaderboardPlayer, error) {

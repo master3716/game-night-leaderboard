@@ -26,7 +26,7 @@ func registerAuthRoutes(api huma.API, s *service.AuthService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.RegisterOutput{Body: player}, nil
+		return &dto.RegisterOutput{Body: *player}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -40,6 +40,6 @@ func registerAuthRoutes(api huma.API, s *service.AuthService) {
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LoginOutput{Body: login}, nil
+		return &dto.LoginOutput{Body: *login}, nil
 	})
 }

@@ -31,7 +31,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardPlayerOutput{Body: entry}, nil
+		return &dto.LeaderboardPlayerOutput{Body: *entry}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -45,7 +45,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardPlayerListOutput{Body: list}, nil
+		return &dto.LeaderboardPlayerListOutput{Body: *list}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -59,7 +59,25 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardPlayerOutput{Body: entry}, nil
+		return &dto.LeaderboardPlayerOutput{Body: *entry}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-leaderboard-player-stats",
+		Method:      http.MethodGet,
+		Path:        fmt.Sprintf("%s/{player_id}/stats", leaderboardPlayersPath),
+		Summary:     "Get a player's win rate on a leaderboard",
+		Tags:        tags,
+	}, func(ctx context.Context, in *dto.GetPlayerStatsInput) (*dto.PlayerStatsOutput, error) {
+		winRate, err := s.GetPlayerStats(ctx, in.LeaderboardID, in.PlayerID)
+		if err != nil {
+			return nil, httpError(ctx, err)
+		}
+		return &dto.PlayerStatsOutput{Body: dto.PlayerStatsResponse{
+			LeaderboardID: in.LeaderboardID,
+			PlayerID:      in.PlayerID,
+			WinRate:       winRate,
+		}}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -74,7 +92,7 @@ func registerLeaderboardPlayerRoutes(api huma.API, s *service.LeaderboardPlayerS
 		if err != nil {
 			return nil, httpError(ctx, err)
 		}
-		return &dto.LeaderboardPlayerOutput{Body: entry}, nil
+		return &dto.LeaderboardPlayerOutput{Body: *entry}, nil
 	})
 
 	huma.Register(api, huma.Operation{

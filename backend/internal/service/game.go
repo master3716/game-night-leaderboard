@@ -19,39 +19,42 @@ func NewGameService(u uow.UnitOfWork) *GameService {
 }
 
 // Create adds a game. It returns ErrAlreadyExists if the name is taken.
-func (s *GameService) Create(ctx context.Context, req dto.CreateGameRequest) (dto.GameResponse, error) {
+func (s *GameService) Create(ctx context.Context, req dto.CreateGameRequest) (*dto.GameResponse, error) {
 	game, err := s.uow.Repos().Games.CreateGame(ctx, domain.Game{Name: req.Name})
 	if err != nil {
-		return dto.GameResponse{}, translate(err, "game")
+		return nil, translate(err, "game")
 	}
 	return toGameResponse(game), nil
 }
 
-func (s *GameService) Get(ctx context.Context, id uuid.UUID) (dto.GameResponse, error) {
+func (s *GameService) Get(ctx context.Context, id uuid.UUID) (*dto.GameResponse, error) {
 	game, err := s.uow.Repos().Games.GetGame(ctx, id)
 	if err != nil {
-		return dto.GameResponse{}, translate(err, "game")
+		return nil, translate(err, "game")
 	}
 	return toGameResponse(game), nil
 }
 
-func (s *GameService) List(ctx context.Context, p dto.Pagination) (dto.GameList, error) {
+func (s *GameService) List(ctx context.Context, p dto.Pagination) (*dto.GameList, error) {
 	offset, limit, p := pageBounds(p)
-	var list dto.GameList
+	var list *dto.GameList
 	err := s.uow.Do(ctx, func(repos uow.Repositories) error {
 		games, total, err := repos.Games.ListGames(ctx, offset, limit)
 		if err != nil {
 			return err
 		}
-		list = dto.GameList{Items: mapAll(games, toGameResponse), ListMeta: listMeta(p, total)}
+		list = &dto.GameList{Items: mapAll(games, toGameResponse), ListMeta: listMeta(p, total)}
 		return nil
 	})
-	return list, err
+	if err != nil {
+		return nil, err
+	}
+	return list, nil
 }
 
 // Update changes the fields set in req. It returns ErrAlreadyExists if the
 // new name is taken.
-func (s *GameService) Update(ctx context.Context, id uuid.UUID, req dto.UpdateGameRequest) (dto.GameResponse, error) {
+func (s *GameService) Update(ctx context.Context, id uuid.UUID, req dto.UpdateGameRequest) (*dto.GameResponse, error) {
 	if req.Name == nil {
 		return s.Get(ctx, id)
 	}
@@ -62,7 +65,7 @@ func (s *GameService) Update(ctx context.Context, id uuid.UUID, req dto.UpdateGa
 		return translate(err, "game")
 	})
 	if err != nil {
-		return dto.GameResponse{}, err
+		return nil, err
 	}
 	return toGameResponse(game), nil
 }
